@@ -228,7 +228,7 @@ function ochish(kirgan: boolean) {
 
 const s = StyleSheet.create({
   idish: { position: "absolute", zIndex: 50, elevation: 50 },
-  disk: { backgroundColor: color.navy, alignItems: "center", justifyContent: "center", overflow: "visible" },
+  disk: { backgroundColor: color.brand, alignItems: "center", justifyContent: "center", overflow: "visible" },
   chip: {
     position: "absolute",
     top: -6,

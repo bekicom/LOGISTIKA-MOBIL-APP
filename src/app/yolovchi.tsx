@@ -26,6 +26,7 @@ import { LocationPicker, type Loc } from "@/components/FiltrSheet";
 import { Button, Field } from "@/components/ui";
 import { Empty, ErrorBox, Skeleton } from "@/components/state";
 import { fmtNum } from "@/components/cards";
+import { ReportSheet } from "@/components/ReportSheet";
 import { api, FuramError } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import { useAuth } from "@/lib/auth-context";
@@ -52,6 +53,8 @@ type Safar = {
   vehicleKind?: string | null;
   plateNo?: string | null;
   phone?: string | null;
+  /** Platformadagi egasi — bloklash uchun; guruhdan olinganda `null` */
+  egaId?: string | null;
 };
 
 type Sorov = {
@@ -71,6 +74,7 @@ type Sorov = {
   groupCount: number;
   offers: number;
   mine: boolean;
+  egaId?: string | null;
 };
 
 type Tab = "safar" | "yolovchi" | "pochta";
@@ -109,6 +113,19 @@ export default function Yolovchi() {
   const [taklif, setTaklif] = useState<Record<string, string>>({});
   /* So'rov qoldirish oynasi */
   const [sorovOch, setSorovOch] = useState(false);
+  /* Shikoyat — do'kon talabi (Apple 1.2): e'lonlar foydalanuvchiniki */
+  const [shikoyat, setShikoyat] = useState<{ target: "ride" | "request"; id: string; egaId: string | null } | null>(null);
+  const shikoyatBelgi = (target: "ride" | "request", r: { id: string; egaId?: string | null }) => (
+    <Pressable
+      onPress={() => (user ? setShikoyat({ target, id: r.id, egaId: r.egaId ?? null }) : router.push("/kirish"))}
+      hitSlop={10}
+      accessibilityRole="button"
+      accessibilityLabel={t("mob.abuse.listing")}
+      style={({ pressed }) => [s.shikoyat, pressed && { opacity: 0.5 }]}
+    >
+      <Icon name="alert" size={17} stroke={color.mutedForeground} />
+    </Pressable>
+  );
 
   function och(r: Safar) {
     if (!user) return router.push("/kirish");
@@ -157,9 +174,12 @@ export default function Yolovchi() {
     const importli = !!r.source && r.source !== "FURAM";
     return (
       <View style={s.card}>
-        <Text style={s.yol} numberOfLines={2}>
-          {r.from} → {r.to}
-        </Text>
+        <View style={s.tepa}>
+          <Text style={[s.yol, { flex: 1 }]} numberOfLines={2}>
+            {r.from} → {r.to}
+          </Text>
+          {user && r.egaId === user.id ? null : shikoyatBelgi("ride", r)}
+        </View>
         <Text style={s.meta}>
           {r.timeKnown === false ? t("yolovchi.vaqtKelishiladi") : vaqt(r.departAt)} ·{" "}
           {r.seatsTotal > 0 ? t("yolovchiUi.joy", { n: r.seatsFree }) : t("yolovchi.orinAytilmagan")}
@@ -210,9 +230,12 @@ export default function Yolovchi() {
 
   const sorovKarta = (r: Sorov) => (
     <View style={s.card}>
-      <Text style={s.yol} numberOfLines={2}>
-        {r.from} → {r.to}
-      </Text>
+      <View style={s.tepa}>
+        <Text style={[s.yol, { flex: 1 }]} numberOfLines={2}>
+          {r.from} → {r.to}
+        </Text>
+        {r.mine ? null : shikoyatBelgi("request", r)}
+      </View>
       <Text style={s.meta}>
         {r.kind === "POCHTA" ? `📦 ${t("yolovchi.pochta")}` : t("yolovchi.odam", { n: r.people })} ·{" "}
         {r.departAt ? (r.timeKnown ? vaqt(r.departAt) : kun(r.departAt)) : t("yolovchi.vaqtKelishiladi")}
@@ -361,6 +384,20 @@ export default function Yolovchi() {
           </View>
         ) : null}
       </Sheet>
+
+      {shikoyat ? (
+        <ReportSheet
+          open
+          onClose={() => setShikoyat(null)}
+          target={shikoyat.target}
+          targetId={shikoyat.id}
+          blockUserId={shikoyat.egaId}
+          onDone={(blocked) => {
+            /* Bloklangan odamning e'loni ro'yxatdan darhol ketadi */
+            if (blocked) faol.reload();
+          }}
+        />
+      ) : null}
 
       <SorovSheet
         open={sorovOch}
@@ -526,6 +563,8 @@ const s = themed(() => ({
   havolalar: { flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-end", gap: 14, marginTop: 8 },
   list: { padding: space.lg, gap: space.md },
   card: { padding: 14, gap: 4, borderRadius: radius.card, backgroundColor: color.card, ...shadow.card },
+  tepa: { flexDirection: "row", alignItems: "flex-start", gap: space.sm },
+  shikoyat: { padding: 4 },
   yol: { fontSize: 16, fontWeight: "800", color: color.foreground },
   meta: { fontSize: 13, color: color.mutedForeground },
   manba: { fontSize: 12, color: color.mutedForeground, fontStyle: "italic" },

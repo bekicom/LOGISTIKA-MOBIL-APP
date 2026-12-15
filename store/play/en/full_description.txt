@@ -11,7 +11,7 @@ TRIPS
 • SOS button
 
 CHAT WITHOUT A LANGUAGE BARRIER
-• Messages are translated into the other person's language (8 languages)
+• Messages are translated into the other person's language
 • Voice messages turn into text
 • Block and report users
 
@@ -29,4 +29,4 @@ AND MORE
 • Trust rating of participants
 • 8 interface languages: Uzbek, Russian, English, Turkish, Kazakh, Kyrgyz, Tajik, Chinese
 
-Every role starts with a free trial; plans are extended with an in-app purchase.
+All features are currently free.

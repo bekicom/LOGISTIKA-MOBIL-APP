@@ -30,7 +30,9 @@ import { t } from "@/lib/i18n";
 
 /** Server bilan BIR XIL ro'yxat — `furam/src/lib/abuse.ts` */
 export const ABUSE_KINDS = ["SPAM", "INSULT", "FRAUD", "SEXUAL", "VIOLENCE", "FAKE", "OTHER"] as const;
-export type AbuseTarget = "message" | "user" | "load" | "vehicle" | "sale" | "part" | "service";
+export type AbuseTarget =
+  | "message" | "user" | "load" | "vehicle" | "sale" | "part" | "service"
+  | "ride" | "request" | "order";
 
 export function ReportSheet({
   open,

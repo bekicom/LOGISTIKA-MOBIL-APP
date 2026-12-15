@@ -37,7 +37,7 @@ export async function ulan({ port = 9333, til = "uz" } = {}) {
   );
 
   let sahifa = null;
-  for (let i = 0; i < 50 && !sahifa; i++) {
+  for (let i = 0; i < 200 && !sahifa; i++) {
     await kut(200);
     try {
       const list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();

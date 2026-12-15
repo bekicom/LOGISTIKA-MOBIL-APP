@@ -51,6 +51,9 @@ const TOKEN2 = arg("token2", TOKEN);
 const CHIQISH = arg("chiqish", join(tmpdir(), `skrinshot-${TIL}`));
 const FAQAT = arg("ekranlar")?.split(",") ?? null;
 const REYS = arg("reys");
+/* App Store: `--kenglik=440 --balandlik=956` (6.9" — 1320×2868) */
+const KENGLIK = Number(arg("kenglik", "390"));
+const BALANDLIK = Number(arg("balandlik", "844"));
 
 if (!TOKEN) {
   console.error("✖ --token=<JWT> kerak (furam/scripts/skrinshot-demo.ts --token=+998...)");
@@ -107,7 +110,7 @@ async function main() {
   /* Profil to'ldirish eslatmasi skrinshot ustiga chiqmasin */
   for (const t of new Set([TOKEN, TOKEN2])) await api("/api/profile-gap/snooze", t, { method: "POST" });
 
-  const kimBilan = TIL === "ru" ? "Sardor" : "Алексей";
+  const kimBilan = TIL === "uz" ? "Алексей" : "Sardor";
   const chat = await suhbat(TOKEN2, kimBilan);
   const reysId = REYS;
 
@@ -115,20 +118,20 @@ async function main() {
      ekran suratga tushmasin. `sekin` — xarita plitkalari kabi
      keyinroq chiziladigan narsa uchun qo'shimcha kutish. */
   const EKRANLAR = [
-    { nom: "01-bosh", yol: "/bosh", tayyor: TIL === "ru" ? "Sardor" : "Sardor" },
-    { nom: "02-yuklar", yol: "/yuklar", tayyor: TIL === "ru" ? "Хлопковая" : "Paxta ipi" },
+    { nom: "01-bosh", yol: "/bosh", tayyor: "FURAM", sekin: 6000 },
+    { nom: "02-yuklar", yol: "/yuklar", tayyor: TIL === "uz" ? "Paxta ipi" : "Хлопковая" },
     /* `--reys` — skrinshot-demo.ts chiqargan REYS_ID */
-    { nom: "03-reys", yol: reysId ? `/reys/${reysId}` : null, tayyor: "Guliston", sekin: 3500 },
+    { nom: "03-reys", yol: reysId ? `/reys/${reysId}` : null, tayyor: "Guliston", sekin: 9000 },
     {
       nom: "04-suhbat",
       yol: chat ? `/suhbat/${chat.id}?title=${encodeURIComponent(chat.title)}` : null,
-      tayyor: TIL === "ru" ? "Договорились" : "Kelishdik",
+      tayyor: TIL === "uz" ? "Kelishdik" : "Договорились",
       token: TOKEN2,
     },
     { nom: "05-ai", yol: "/ai", tayyor: "?" },
     { nom: "06-park", yol: "/parkim", tayyor: "01 B 452 KA" },
     { nom: "07-mashinalar", yol: "/mashinalar", tayyor: "t" },
-    { nom: "08-analitika", yol: "/analitika", tayyor: "000" },
+    { nom: "08-analitika", yol: "/analitika", tayyor: "USD" },
   ].filter((e) => !FAQAT || FAQAT.includes(e.nom));
 
   const { cdp, yop } = await ulan({ til: TIL });
@@ -136,7 +139,7 @@ async function main() {
     await cdp("Page.enable");
     await cdp("Runtime.enable");
     await cdp("Page.addScriptToEvaluateOnNewDocument", { source: UZ_OY });
-    await cdp("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 3, mobile: true });
+    await cdp("Emulation.setDeviceMetricsOverride", { width: KENGLIK, height: BALANDLIK, deviceScaleFactor: 3, mobile: true });
     await cdp("Emulation.setEmulatedMedia", {
       features: [
         { name: "prefers-color-scheme", value: "light" },
@@ -161,6 +164,7 @@ async function main() {
           localStorage.setItem("furam.theme", "light");
           localStorage.setItem("furam.tourSeen", "1");
           localStorage.setItem("furam.splashSeen", "1");
+          localStorage.setItem("furam.aiRobotJoy", JSON.stringify({ x: ${KENGLIK} - 60, y: ${BALANDLIK} - 230, kichik: true }));
         })()`,
       });
       await cdp("Page.navigate", { url: `${APP}${e.yol}` });
@@ -177,6 +181,23 @@ async function main() {
       /* Shriftlar, rasmlar va animatsiya tugashi */
       await kut(1800 + (e.sekin ?? 0));
 
+      /* Brauzerga xos ikki farq: Metro'ning sinov oynasi (LogBox) va
+         `adjustsFontSizeToFit` (telefonda sarlavha o'zi kichrayadi) */
+      await cdp("Runtime.evaluate", {
+        expression: `(() => {
+          document.querySelectorAll("#error-toast,#error-overlay,[data-expo-log-backdrop]").forEach((x) => x.remove());
+          for (const x of document.querySelectorAll("div")) {
+            if (x.childElementCount === 0 && getComputedStyle(x).textOverflow === "ellipsis" && x.scrollWidth > x.clientWidth) {
+              const b = parseFloat(getComputedStyle(x).fontSize);
+              if (b >= 20) for (let k = b; k > b * 0.7 && x.scrollWidth > x.clientWidth; k -= 0.5) x.style.fontSize = k + "px";
+            }
+          }
+          const t = [...document.querySelectorAll("body *")].find((x) => /cannot contain a nested/.test(x.textContent) && getComputedStyle(x).position === "fixed");
+          if (t) t.remove();
+          return !!t;
+        })()`,
+      });
+      await kut(200);
       const shot = await cdp("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
       const fayl = join(CHIQISH, `${e.nom}.png`);
       writeFileSync(fayl, Buffer.from(shot.data, "base64"));

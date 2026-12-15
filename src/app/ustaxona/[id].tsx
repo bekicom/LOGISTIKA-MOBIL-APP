@@ -25,6 +25,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { Button, Field, Header } from "@/components/ui";
 import { Sheet } from "@/components/Sheet";
 import { Icon } from "@/components/Icon";
+import { ReportRow, ReportSheet } from "@/components/ReportSheet";
 import { ErrorBox, Skeleton } from "@/components/state";
 import { fmtNum } from "@/components/cards";
 import { api, FuramError } from "@/lib/api";
@@ -115,6 +116,9 @@ export default function Buyurtma() {
   const [extraForm, setExtraForm] = useState(false);
   /* Baho — ish qabul qilingandan keyin */
   const [rating, setRating] = useState(false);
+  /* Shikoyat — do'kon talabi (Apple 1.2): mijoz ustadan, usta
+     buyurtmadan (matn va suratlar foydalanuvchiniki) */
+  const [report, setReport] = useState(false);
   const [stars, setStars] = useState(5);
   const [rateNote, setRateNote] = useState("");
 
@@ -562,7 +566,16 @@ export default function Buyurtma() {
             <Text style={s.btnGhostText}>{t("mob.svcOrder.rate")}</Text>
           </Pressable>
         )}
+
+        {!viewer.isClient || o.master ? <ReportRow onPress={() => setReport(true)} /> : null}
       </ScrollView>
+
+      <ReportSheet
+        open={report}
+        onClose={() => setReport(false)}
+        target={viewer.isClient ? "service" : "order"}
+        targetId={viewer.isClient ? (o.master?.id ?? "") : o.id}
+      />
 
       <Sheet open={rating} onClose={() => setRating(false)} title={t("mob.svcOrder.rate")}>
         <Text style={s.text}>{t("mob.svcOrder.rateLead")}</Text>

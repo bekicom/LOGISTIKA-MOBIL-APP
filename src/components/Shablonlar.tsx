@@ -65,15 +65,13 @@ export function Shablonlar({ vehicleId, onYaratildi, onPolis }: { vehicleId: str
         <View style={s.wrap}>
           {SUGURTA.map((k) => {
             const url = data?.sugurta[k];
+            /* Havolasi yo'q tur CHIZILMAYDI (2026-12-16): «tez orada» degan
+               bosilmaydigan yozuv — Apple 2.1 uchun tugallanmagan funksiya */
             return url ? (
               <Tap key={k} onPress={() => void Linking.openURL(url)} feel="select" style={s.chip}>
                 <Text style={s.chipText}>{t(`shablon.s_${k}`)} ↗</Text>
               </Tap>
-            ) : (
-              <View key={k} style={[s.chip, s.dashed]}>
-                <Text style={s.muted}>{`${t(`shablon.s_${k}`)} · ${t("shablon.tezOrada")}`}</Text>
-              </View>
-            );
+            ) : null;
           })}
         </View>
         <Tap onPress={onPolis} feel="select">
@@ -89,7 +87,6 @@ const s = themed(() => ({
   h: { fontSize: 12, fontFamily: "Manrope_700Bold", color: color.mutedForeground, textTransform: "uppercase" as const },
   wrap: { flexDirection: "row" as const, flexWrap: "wrap" as const, gap: 8 },
   chip: { paddingHorizontal: 12, paddingVertical: 9, borderRadius: radius.control, borderWidth: 1, borderColor: color.border, minHeight: 40, justifyContent: "center" as const },
-  dashed: { borderStyle: "dashed" as const },
   chipText: { fontSize: 14, fontFamily: "Manrope_600SemiBold", color: color.foreground },
   link: { fontSize: 14, fontFamily: "Manrope_600SemiBold", color: color.brand },
   muted: { fontSize: 12, color: color.mutedForeground },

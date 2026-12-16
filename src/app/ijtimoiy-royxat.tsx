@@ -7,9 +7,9 @@
  *
  * ── TELEFON VA PAROL YO'Q ───────────────────────────────────────
  *
- * Telefon so'ralmaydi (Bekzodning qarori): e'lon berganda yoki kontakt
- * ochganda so'raladi (`PHONE_REQUIRED`). Parol ham yo'q — odam Google
- * yoki Apple bilan kiradi, keyin xohlasa telefon qo'shib parol qo'yadi.
+ * Bu formada so'ralmaydi: hisob ochilgach «Telefon raqamingizni tasdiqlang»
+ * oynasi chiqadi (`components/TelefonDevor.tsx`, TZ-1 §1) — Android'da
+ * majburiy, iPhone'da «Keyinroq» bor. Parol undan keyin taklif qilinadi.
  *
  * Forma webdagi `/register/google` bilan bir xil maydonlarda; ko'rinishi
  * esa ilovadagi `royxat.tsx` ning 3-qadami bilan bir xil — odam ikki
@@ -29,6 +29,7 @@ import { kutilayotganOl, kutilayotganTozala } from "@/lib/social-auth";
 import { color, font, space, themed } from "@/lib/theme";
 import { boshlangichRol, eskiRol, type RoyxatRol } from "@/lib/rollar";
 import { t } from "@/lib/i18n";
+import { kirgach } from "@/lib/kirgach";
 
 export default function IjtimoiyRoyxat() {
   const router = useRouter();
@@ -56,7 +57,7 @@ export default function IjtimoiyRoyxat() {
     setBusy(true);
     try {
       const res = await api<{ token?: string }>(
-        y.provayder === "google" ? "/api/auth/google/register" : "/api/auth/apple/register",
+        `/api/auth/${y.provayder}/register`,
         {
           method: "POST",
           auth: false,
@@ -77,7 +78,7 @@ export default function IjtimoiyRoyxat() {
       if (!res.token) throw new Error("token");
       kutilayotganTozala();
       await signIn(res.token);
-      router.replace("/bosh");
+      kirgach();
     } catch (e) {
       const f = e as FuramError;
       /* Muddati o'tgan — formani qayta to'ldirish befoyda, qaytadan
@@ -94,7 +95,7 @@ export default function IjtimoiyRoyxat() {
   const ism = firstName.trim();
   const ismYaroqli = y?.provayder === "apple" ? ism.length === 0 || ism.length >= 2 : ism.length >= 2;
 
-  const sub = !y
+  const sub = !y || y.provayder === "telegram"
     ? undefined
     : y.provayder === "google"
       ? t("googleAuth.finishSub", { email: y.email })

@@ -86,7 +86,8 @@ export type ApiError = {
  * unga qarab boshqacha ish qiladi.
  */
 function errorText(e: ApiError): string {
-  return tOr(`apiErr.${e.error}`, t("mob.err.generic"));
+  /* `kut` — necha soniyadan keyin qayta so'rash mumkin («{n} soniyadan keyin») */
+  return tOr(`apiErr.${e.error}`, t("mob.err.generic"), { n: e.data?.kut ?? 60 });
 }
 
 /**

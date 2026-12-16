@@ -42,7 +42,7 @@ import { t } from "./i18n";
 export type Provayder = "google" | "apple";
 
 export type Yangi = {
-  provayder: Provayder;
+  provayder: Provayder | "telegram";
   /** Server imzolagan token — ro'yxat formasi bilan qaytariladi */
   kutilayotgan: string;
   email: string;
@@ -67,6 +67,10 @@ export type Natija =
  */
 let kutilayotgan: Yangi | null = null;
 export const kutilayotganOl = () => kutilayotgan;
+/** Telegram bilan birinchi kirish (TZ-1 §11) — forma Google'niki bilan bitta */
+export const kutilayotganTelegram = (token: string) => {
+  kutilayotgan = { provayder: "telegram", kutilayotgan: token, email: "", firstName: "", lastName: "", referralCode: "" };
+};
 export const kutilayotganTozala = () => {
   kutilayotgan = null;
 };
@@ -114,7 +118,8 @@ function javobdan(r: {
   return { tur: "xato", matn: t("googleAuth.errXato") };
 }
 
-export async function googleBilan(): Promise<Natija> {
+/** Brauzerda Google oynasi → bilet. Kirish ham, ulash ham shu yo'ldan */
+async function googleBilet(): Promise<{ bilet: string; verifier: string } | { tur: "bekor" } | { tur: "xato"; matn: string }> {
   const verifier = b64url(Crypto.getRandomBytes(32));
   const challenge = (
     await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, verifier, {
@@ -148,10 +153,31 @@ export async function googleBilan(): Promise<Natija> {
   const bilet = typeof q.bilet === "string" ? q.bilet : null;
   if (!bilet) return { tur: "xato", matn: t("googleAuth.errXato") };
 
+  return { bilet, verifier };
+}
+
+export async function googleBilan(): Promise<Natija> {
+  const b = await googleBilet();
+  if ("tur" in b) return b;
   try {
-    return javobdan(await api("/api/auth/mobil/bilet", { method: "POST", auth: false, body: { bilet, verifier } }));
+    return javobdan(await api("/api/auth/mobil/bilet", { method: "POST", auth: false, body: b }));
   } catch (e) {
     return { tur: "xato", matn: (e as FuramError).message };
+  }
+}
+
+/** Profil → «Kirish usullari» → Google'ni ulash (TZ-1 §11) */
+export async function googleUla(): Promise<{ tur: "ulandi" } | { tur: "bekor" } | { tur: "xato"; matn: string }> {
+  const b = await googleBilet();
+  if ("tur" in b) return b;
+  try {
+    await api("/api/auth/mobil/bilet", { method: "POST", body: { ...b, ulash: true } });
+    return { tur: "ulandi" };
+  } catch (e) {
+    const f = e as FuramError;
+    if (f.code !== "USUL_BAND") return { tur: "xato", matn: f.message };
+    const id = f.data?.furamId;
+    return { tur: "xato", matn: id ? t("kirish.bandGoogle", { id }) : t("kirish.bandGoogleIdsiz") };
   }
 }
 

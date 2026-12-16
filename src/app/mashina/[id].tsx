@@ -41,7 +41,6 @@ import { ago, davlatNomi, money } from "@/components/cards";
 import { TruckImage } from "@/components/TruckImage";
 import { Bekat, NarxQutisi, Qator, YolNuqtalari } from "@/components/ElonTafsilot";
 import { ErrorBox, Skeleton } from "@/components/state";
-import { api, FuramError } from "@/lib/api";
 import { vehiclePhoto } from "@/lib/img";
 import { useApi } from "@/lib/use-api";
 import { currentLocale, t } from "@/lib/i18n";
@@ -51,6 +50,7 @@ import { ShareButton } from "@/components/ShareSheet";
 import { ReportRow, ReportSheet } from "@/components/ReportSheet";
 import { AloqaTugmalari, KartaTakliflar } from "@/components/Takliflar";
 import { isGuest } from "@/lib/guest";
+import { MessenjerYopiq, raqamYozuvi, useRaqam } from "@/components/Raqam";
 
 type Doc = { kind: string; state: string };
 
@@ -107,8 +107,6 @@ export default function MashinaTafsilot() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const [shot, setShot] = useState(0);
-  const [revealing, setRevealing] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
   /* Shikoyat varaqasi — do'kon talabi (2026-09-18, A12) */
   const [report, setReport] = useState(false);
 
@@ -124,29 +122,16 @@ export default function MashinaTafsilot() {
     if (taklif === "1" && taklifY != null) scrollRef.current?.scrollTo({ y: taklifY, animated: true });
   }, [taklif, taklifY]);
   const ochiqManba = data?.source === "TELEGRAM" || data?.source === "WHATSAPP";
+  const raqam = useRaqam("truck", String(id), reload);
   const qongiroq = () => {
-    if (guestBlocked()) return;
     if (data?.contact) void Linking.openURL(`tel:${data.contact}`);
-    else void reveal();
+    else void raqam.ochish();
   };
   const taklifga = () => {
     if (guestBlocked()) return;
     if (taklifY != null) scrollRef.current?.scrollTo({ y: taklifY, animated: true });
   };
 
-
-  async function reveal() {
-    setRevealing(true);
-    setErr(null);
-    try {
-      await api("/api/contact-reveal", { method: "POST", body: { kind: "truck", id: String(id) } });
-      reload();
-    } catch (e) {
-      setErr((e as FuramError).message);
-    } finally {
-      setRevealing(false);
-    }
-  }
 
   if (loading && !data) {
     return (
@@ -414,14 +399,15 @@ export default function MashinaTafsilot() {
             ) : (
               <View style={{ gap: 10 }}>
                 <Text style={s.secTitle}>{t("mob.trucks.contactLocked")}</Text>
-                {err ? <Text style={s.err}>{err}</Text> : null}
-                <Button title={t("mob.post2.openContact")} onPress={reveal} loading={revealing} />
+                {raqam.xato ? <Text style={s.err}>{raqam.xato}</Text> : null}
+                <Button title={raqamYozuvi(raqam)} onPress={() => void raqam.ochish()} loading={raqam.busy} />
+                <MessenjerYopiq raqam={raqam} />
               </View>
             )}
 
             {/* Telegram / WhatsApp / SMS — raqamsiz e'londa asl
                 postga havola yagona yo'l bo'lib qoladi */}
-            <ContactLinks links={data.links} hasPhone={data.hasPhone} />
+            <ContactLinks links={data.links} />
           </View>
 
           {/* Shikoyat — do'kon talabi (2026-09-18, A12) */}

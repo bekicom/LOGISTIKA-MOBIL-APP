@@ -6,9 +6,7 @@
  * chizardi (uch xil «orqaga», uch xil sarlavha). Endi bitta qobiq:
  * ekranlar faqat karta ICHINI beradi.
  *
- * «Kirish | Ro'yxatdan o'tish» almashtirgichi — namunadagidek
- * (Kornet) kartaning tepasida; ikkala ekran bir-biriga `replace`
- * bilan o'tadi, tarix to'planmaydi.
+ * Kirish va ro'yxat — bitta oqim (TZ-1 §10), almashtirgich kerak emas.
  *
  * ── SARLAVHA IXCHAM ─────────────────────────────────────────────
  *
@@ -25,14 +23,11 @@ import { Icon } from "@/components/Icon";
 import { Logo } from "@/components/Logo";
 import { Text } from "@/components/Text";
 import { color, radius, space, themed } from "@/lib/theme";
-import { LOCALE_INFO, currentLocale, t } from "@/lib/i18n";
-
-export type AuthTab = "signIn" | "signUp";
+import { LOCALE_INFO, currentLocale } from "@/lib/i18n";
 
 export function AuthShell({
   title,
   subtitle,
-  tab,
   onBack,
   children,
   footer,
@@ -40,8 +35,6 @@ export function AuthShell({
 }: {
   title: string;
   subtitle?: string;
-  /** Berilsa kartaning tepasida almashtirgich chiqadi */
-  tab?: AuthTab;
   onBack?: () => void;
   children: ReactNode;
   /** Karta ostida, ko'k fonda — masalan «Hisobingiz bormi? Kirish» */
@@ -88,26 +81,6 @@ export function AuthShell({
           </View>
 
           <View style={s.card}>
-            {tab ? (
-              <View style={s.seg}>
-                {(["signIn", "signUp"] as const).map((k) => {
-                  const on = tab === k;
-                  return (
-                    <Pressable
-                      key={k}
-                      accessibilityRole="tab"
-                      accessibilityState={{ selected: on }}
-                      onPress={() => !on && router.replace(k === "signIn" ? "/kirish" : "/royxat")}
-                      style={[s.segItem, on && s.segOn]}
-                    >
-                      <Text style={[s.segText, on && s.segTextOn]}>
-                        {t(k === "signIn" ? "mob.intro.signIn" : "mob.intro.signUp")}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            ) : null}
             {children}
           </View>
 
@@ -160,18 +133,6 @@ const s = themed(() => ({
     padding: space.xl,
     paddingTop: space.lg,
   },
-  seg: {
-    flexDirection: "row",
-    backgroundColor: color.muted,
-    borderRadius: radius.pill,
-    padding: 4,
-    marginBottom: space.lg,
-  },
-  segItem: { flex: 1, height: 40, alignItems: "center", justifyContent: "center", borderRadius: radius.pill },
-  segOn: { backgroundColor: color.brand },
-  segText: { fontSize: 14, fontWeight: "600", color: color.mutedForeground },
-  segTextOn: { color: "#ffffff" },
-
   footer: { marginTop: space.xl, alignItems: "center" },
   line: { flexDirection: "row", justifyContent: "center", gap: 6 },
   lineText: { fontSize: 14, color: "#ffffffcc" },

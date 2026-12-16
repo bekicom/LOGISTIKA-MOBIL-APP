@@ -209,8 +209,8 @@ export function t(key: string, params?: Record<string, string | number>): string
  * chiqardi. Zaxira umumiy tarjima qilingan matn bo'lsin
  * (`api.ts:errorText` shunday qiladi).
  */
-export function tOr(key: string, fallback: string): string {
-  const v = i18n.t(key, { defaultValue: "" });
+export function tOr(key: string, fallback: string, params?: Record<string, string | number>): string {
+  const v = i18n.t(key, { ...params, defaultValue: "" });
   return v || fallback;
 }
 

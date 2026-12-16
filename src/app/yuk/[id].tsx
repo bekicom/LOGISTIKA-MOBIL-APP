@@ -32,6 +32,7 @@ import { ContactLinks, type Links } from "@/components/ContactLinks";
 import { TakeLoad } from "@/components/TakeLoad";
 import { AloqaTugmalari, KartaTakliflar } from "@/components/Takliflar";
 import { NarxMaslahat } from "@/components/NarxMaslahat";
+import { MessenjerYopiq, raqamYozuvi, useRaqam } from "@/components/Raqam";
 
 type Load = {
   id: string; slug: string | null; title: string | null; description: string | null;
@@ -88,8 +89,6 @@ export default function YukTafsiloti() {
   useEffect(() => {
     if (taklif === "1" && taklifY != null) scrollRef.current?.scrollTo({ y: taklifY, animated: true });
   }, [taklif, taklifY]);
-  const [revealing, setRevealing] = useState(false);
-  const [revealErr, setRevealErr] = useState<string | null>(null);
   /* Shikoyat varaqasi — do'kon talabi (2026-09-18, A12) */
   const [report, setReport] = useState(false);
   const insets = useSafeAreaInsets();
@@ -100,18 +99,7 @@ export default function YukTafsiloti() {
     [id],
   );
 
-  async function reveal() {
-    setRevealErr(null);
-    setRevealing(true);
-    try {
-      await api("/api/contact-reveal", { method: "POST", body: { kind: "load", id: String(id) } });
-      reload();
-    } catch (e) {
-      setRevealErr((e as FuramError).message ?? t("mob.load.contactFailed"));
-    } finally {
-      setRevealing(false);
-    }
-  }
+  const raqam = useRaqam("load", String(id), reload);
 
   const c = data?.cargo;
 
@@ -272,9 +260,8 @@ export default function YukTafsiloti() {
               <AloqaTugmalari elon={{ kind: "load", id: data.id }}
                 egaId={data.ochiqManba ? null : (data.owner?.id ?? null)}
                 onQongiroq={() => {
-                  if (guestBlocked()) return;
                   if (data.contact) void Linking.openURL(`tel:${data.contact}`);
-                  else void reveal();
+                  else void raqam.ochish();
                 }}
                 onTaklif={
                   data.ochiqManba || data.isTaken
@@ -344,17 +331,11 @@ export default function YukTafsiloti() {
                       </View>
                     </View>
 
-                    {revealErr ? <Text style={s.err}>{revealErr}</Text> : null}
+                    {raqam.xato ? <Text style={s.err}>{raqam.xato}</Text> : null}
 
-                    <View style={{ marginTop: space.md }}>
-                      <Button
-                        title={t("mob.post2.openContact")}
-                        onPress={() => {
-                          if (guestBlocked()) return;
-                          void reveal();
-                        }}
-                        loading={revealing}
-                      />
+                    <View style={{ marginTop: space.md, gap: 8 }}>
+                      <Button title={raqamYozuvi(raqam)} onPress={() => void raqam.ochish()} loading={raqam.busy} />
+                      <MessenjerYopiq raqam={raqam} />
                     </View>
                   </View>
                 )}
@@ -369,11 +350,8 @@ export default function YukTafsiloti() {
                 ochiq manbada egasi yo'q — «Yukni olaman» narx bilan qoladi */}
             {!data.isMine && !data.isTaken && data.ochiqManba ? <TakeLoad loadId={data.id} ochiqManba /> : null}
 
-            {/* Bog'lanish yo'llari: Telegram / WhatsApp / SMS.
-                Raqamsiz Telegram e'lonida asl postga havola —
-                2026-09-10 dan bunday e'lonlar ham lentaga
-                chiqadi va ularga boshqa yo'l yo'q. */}
-            <ContactLinks links={data.links} hasPhone={data.hasPhone} />
+            {/* Bog'lanish yo'llari — raqam ochilgach (TZ-1 §5) */}
+            <ContactLinks links={data.links} />
 
             {/* Telegram e'loni: egasini FURAM'ga chaqirish.
                 Shart SERVERDA hisoblangan — bu yerda takrorlansa,
@@ -447,9 +425,8 @@ export default function YukTafsiloti() {
             ixcham
             egaId={data.ochiqManba ? null : (data.owner?.id ?? null)}
             onQongiroq={() => {
-              if (guestBlocked()) return;
               if (data.contact) void Linking.openURL(`tel:${data.contact}`);
-              else void reveal();
+              else void raqam.ochish();
             }}
             onTaklif={
               data.ochiqManba || data.isTaken

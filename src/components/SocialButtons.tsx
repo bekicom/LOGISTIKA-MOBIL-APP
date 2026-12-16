@@ -33,6 +33,7 @@ import { useApi } from "@/lib/use-api";
 import { appleBilan, appleBormi, googleBilan, type Natija, type Provayder } from "@/lib/social-auth";
 import { color, radius, size, space, themed, themeName } from "@/lib/theme";
 import { t } from "@/lib/i18n";
+import { kirgach } from "@/lib/kirgach";
 
 /**
  * Google/Apple kirishning umumiy mantiqi — tugma QAYERDA turishidan
@@ -72,7 +73,7 @@ export function useSocialSignIn(role?: string | null) {
     }
     if (r.tur === "kirdi") {
       await signIn(r.token);
-      router.replace("/bosh");
+      kirgach();
     } else if (r.tur === "yangi") {
       /* Rol `rol.tsx` da tanlangan bo'lsa formaga olib o'tiladi —
          odam uni ikkinchi marta tanlamasin */
@@ -86,12 +87,9 @@ export function useSocialSignIn(role?: string | null) {
 }
 
 /**
- * Kirish ekranining TEPASIDAGI tugmalar — webdagi `/login` bilan bir
- * xil tartib: avval Google (va iPhone'da Apple), keyin «yoki telefon
- * raqam bilan» chizig'i va forma.
- *
- * Ilgari formaning OSTIDA turardi va Bekzod telefonda uni ko'rmadi —
- * pastga aylantirish kerak edi.
+ * Google (va iPhone'da Apple) tugmalari — «Kod olish» ostida (TZ-1 §10):
+ * asosiy yo'l telefon, bular qo'shimcha. Apple 4.8: Apple tugmasi Google
+ * bilan TENG o'lchamda va undan oldin.
  */
 export function SocialButtons({ role }: { role?: string | null }) {
   const { google, apple, busy, err, run } = useSocialSignIn(role);
@@ -133,13 +131,6 @@ export function SocialButtons({ role }: { role?: string | null }) {
         </View>
       ) : null}
       {err ? <Text style={s.err}>{err}</Text> : null}
-
-      {/* «yoki telefon raqam bilan» — webdagi matnning o'zi */}
-      <View style={s.orRow}>
-        <View style={s.line} />
-        <Text style={s.or}>{t("googleAuth.or")}</Text>
-        <View style={s.line} />
-      </View>
     </View>
   );
 }
@@ -187,10 +178,7 @@ export function GoogleG({ size = 18 }: { size?: number }) {
 }
 
 const s = themed(() => ({
-  wrap: { marginBottom: space.sm },
-  orRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: space.lg, marginBottom: space.md },
-  line: { flex: 1, height: 1, backgroundColor: color.border },
-  or: { fontSize: 12.5, color: color.mutedForeground },
+  wrap: {},
   /* Apple komponenti o'lchamni o'zi olmaydi — balandlik aniq beriladi,
      Google tugmasi bilan TENG bo'lishi uchun */
   apple: { width: "100%", height: size.controlLg },

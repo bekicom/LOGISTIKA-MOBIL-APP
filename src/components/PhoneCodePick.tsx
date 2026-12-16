@@ -14,7 +14,7 @@
  *
  * ── HAMMA DAVLAT VA QIDIRUV (TZ v2, Audit 2, 2026-10-24) ──────────
  *
- * 226 davlat — aylantirib topib bo'lmaydi: tepada qidiruv (ISO, kod
+ * 245 hudud — aylantirib topib bo'lmaydi: tepada qidiruv (ISO, kod
  * yoki nom). Ro'yxat endi `FlatList` (4-qoida). Boshlang'ich kod —
  * telefon vaqt mintaqasidan (`boshlangichKod`): Xitoydagi odamga +86.
  */
@@ -23,9 +23,9 @@ import { FlatList, Pressable, TextInput, View } from "react-native";
 import { getCalendars, getLocales } from "expo-localization";
 import { Text } from "@/components/Text";
 import { Sheet } from "@/components/Sheet";
-import { PHONE_CODES, isoBayroq, kodQidir, taxminiyKod } from "@/lib/phone-codes";
+import { PHONE_CODES, isoBayroq, kodNomi, kodQidir, taxminiyKod } from "@/lib/phone-codes";
 import { color, font, radius, themed } from "@/lib/theme";
-import { t } from "@/lib/i18n";
+import { currentLocale, t } from "@/lib/i18n";
 
 /**
  * Odam turgan davlatning kodi (indeks) — `useState(boshlangichKod)`.
@@ -103,7 +103,9 @@ export function PhoneCodePick({
               >
                 <Text style={s.flag}>{isoBayroq(c.iso)}</Text>
                 <Text style={s.code}>{c.code}</Text>
-                <Text style={s.iso}>{c.iso}</Text>
+                <Text style={s.nom} numberOfLines={1}>
+                  {kodNomi(c, currentLocale())}
+                </Text>
               </Pressable>
             );
           }}
@@ -138,7 +140,7 @@ const s = themed(() => ({
   rowOn: { borderColor: color.brand, backgroundColor: color.brand + "14" },
   flag: { fontSize: 20 },
   code: { fontSize: font.body, fontWeight: "700", color: color.foreground, minWidth: 56 },
-  iso: { fontSize: 13, color: color.mutedForeground },
+  nom: { flex: 1, fontSize: font.body, color: color.foreground },
   search: {
     height: 44,
     paddingHorizontal: 12,

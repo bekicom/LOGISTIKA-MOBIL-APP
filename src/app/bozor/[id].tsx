@@ -16,7 +16,7 @@
  * eng ko'zga tashlanadigan joyda.
  */
 import { useState } from "react";
-import { Image, Linking, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
+import { Image, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import { Text } from "@/components/Text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -43,6 +43,7 @@ import {
   t,
 } from "@/lib/i18n";
 import { KUZOV_TURLARI, TEXNIKA_TURI_TOIFASI } from "@/lib/bozor-katalog";
+import { RaqamTugma } from "@/components/Raqam";
 
 /** Kuzov / texnika turi: ro'yxat kaliti bo'lsa tarjima, eski erkin matn bo'lsa o'zi */
 const kuzovNomi = (v: string) =>
@@ -141,7 +142,6 @@ export default function EelonTafsilot() {
   const [shot, setShot] = useState(0);
   /* Butun ekrandagi rasm — `null` yopiq */
   const [tola, setTola] = useState<number | null>(null);
-  const [phone, setPhone] = useState<string | null>(null);
   const [saved, setSaved] = useState<boolean | null>(null);
   const chosen = useCompare();
   /* Shu e'lon ro'yxatdami — har chizilganda hisoblanadi, uchtadan
@@ -171,13 +171,6 @@ export default function EelonTafsilot() {
     } finally {
       setBusy(false);
     }
-  }
-
-  /* Raqam SERVERDAN olinadi, tafsilot javobida kelmaydi: shunda u
-     ochilgani ham yoziladi. */
-  async function showPhone() {
-    const r = await act({ action: "contact" });
-    if (r && typeof r.phone === "string") setPhone(r.phone);
   }
 
   if (loading && !data) {
@@ -550,19 +543,8 @@ export default function EelonTafsilot() {
 
             {viewer.isSeller ? (
               <Text style={s.own}>{t("mob.market.ownListing")}</Text>
-            ) : !viewer.authed ? (
-              <Pressable style={s.primary} onPress={() => router.push("/kirish")}>
-                <Text style={s.primaryText}>{t("mob.market.signInToCall")}</Text>
-              </Pressable>
-            ) : phone ? (
-              <Pressable style={s.primary} onPress={() => void Linking.openURL(`tel:${phone}`)}>
-                <Icon name="check" size={17} stroke="#fff" />
-                <Text style={s.primaryText}>{phone}</Text>
-              </Pressable>
             ) : (
-              <Pressable style={s.primary} disabled={busy} onPress={showPhone}>
-                <Text style={s.primaryText}>{t("mob.market.showPhone")}</Text>
-              </Pressable>
+              <RaqamTugma kind="sale" id={sale.id} />
             )}
 
             {/* Sotuvchi bilan bir tugmada suhbat (TZ v2 §7) */}

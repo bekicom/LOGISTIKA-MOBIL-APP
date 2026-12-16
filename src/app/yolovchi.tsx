@@ -32,6 +32,7 @@ import { useApi } from "@/lib/use-api";
 import { useAuth } from "@/lib/auth-context";
 import { color, radius, shadow, space, themed } from "@/lib/theme";
 import { t } from "@/lib/i18n";
+import { RaqamTugma } from "@/components/Raqam";
 
 type Safar = {
   id: string;
@@ -47,12 +48,12 @@ type Safar = {
   vehicle: string | null;
   driver: { name: string; isVerified: boolean };
   source?: string;
-  sourceChat?: string | null;
   groupCount?: number;
   timeKnown?: boolean;
   vehicleKind?: string | null;
   plateNo?: string | null;
-  phone?: string | null;
+  /** Raqamning o'zi kelmaydi — `RaqamTugma` ochadi (TZ-1 §5) */
+  hasPhone?: boolean;
   /** Platformadagi egasi — bloklash uchun; guruhdan olinganda `null` */
   egaId?: string | null;
 };
@@ -68,9 +69,7 @@ type Sorov = {
   baggageNote: string | null;
   withParcel: boolean;
   note: string | null;
-  phone: string | null;
   source: string;
-  sourceChat: string | null;
   groupCount: number;
   offers: number;
   mine: boolean;
@@ -197,7 +196,6 @@ export default function Yolovchi() {
         {importli ? (
           <Text style={s.manba} numberOfLines={1}>
             {t("yolovchi.manba", { tarmoq: tarmoq(r.source) })}
-            {r.sourceChat ? ` · ${r.sourceChat}` : ""}
             {(r.groupCount ?? 1) > 1 ? ` · ${t("yolovchi.guruhlarda", { n: r.groupCount ?? 1 })}` : ""}
           </Text>
         ) : null}
@@ -206,13 +204,7 @@ export default function Yolovchi() {
             {!r.price ? t("yolovchi.narxKelishiladi") : `${fmtNum(r.price)} ${r.currency}`}
           </Text>
           {importli ? (
-            <Pressable
-              onPress={() => qongiroq(r.phone)}
-              accessibilityRole="button"
-              style={({ pressed }) => [s.bronBtn, pressed && { opacity: 0.7 }]}
-            >
-              <Text style={s.bronText}>{user && r.phone ? `📞 ${r.phone}` : t("yolovchi.raqamUchunKiring")}</Text>
-            </Pressable>
+            r.hasPhone ? <RaqamTugma kind="ride" id={r.id} messenjer={false} /> : null
           ) : (
             <Pressable
               onPress={() => och(r)}
@@ -246,7 +238,6 @@ export default function Yolovchi() {
       {r.source !== "FURAM" ? (
         <Text style={s.manba} numberOfLines={1}>
           {t("yolovchi.manba", { tarmoq: tarmoq(r.source) })}
-          {r.sourceChat ? ` · ${r.sourceChat}` : ""}
           {r.groupCount > 1 ? ` · ${t("yolovchi.guruhlarda", { n: r.groupCount })}` : ""}
         </Text>
       ) : null}

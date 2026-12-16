@@ -5,7 +5,7 @@
  * bu ekranda oldindan aytiladi. Hisobni kimdir egallab olgan bo'lsa,
  * parolni almashtirish uni chiqarib yuborishi kerak.
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
@@ -15,10 +15,17 @@ import { Button, Field, Header, Notice } from "@/components/ui";
 import { api, FuramError } from "@/lib/api";
 import { color, radius, shadow, space, themed } from "@/lib/theme";
 import { t } from "@/lib/i18n";
+import { useApi } from "@/lib/use-api";
 
 export default function ParolOzgartirish() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  /* Parolsiz hisob (kod, Google) joriy parolni yozolmaydi — u parolni kod
+     bilan «Kirish usullari» da qo'yadi (TZ-1 §11) */
+  const { data: usul } = useApi<{ usullar: { tur: string }[] }>("/api/profile/kirish-usullari");
+  useEffect(() => {
+    if (usul && !usul.usullar.some((u) => u.tur === "PASSWORD")) router.replace("/profil/kirish");
+  }, [router, usul]);
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [again, setAgain] = useState("");

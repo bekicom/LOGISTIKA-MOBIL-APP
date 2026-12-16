@@ -15,7 +15,7 @@
  * bazada bor edi, lekin uni tanlaydigan joy yo'q edi.
  */
 import { useState } from "react";
-import { KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, View } from "react-native";
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from "react-native";
 import { Text } from "@/components/Text";
 /* Bu ikki varaqning tanasi — `ScrollView`. Surib yopish
    aylantirish harakati bilan urishadi, shuning uchun yopish
@@ -32,6 +32,7 @@ import { api, FuramError } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import { color, font, radius, space, themed } from "@/lib/theme";
 import { partConditionLabel, partStockLabel, t } from "@/lib/i18n";
+import { RaqamTugma } from "@/components/Raqam";
 
 type Part = {
   id: string;
@@ -50,7 +51,8 @@ type Part = {
   shop: {
     id: string;
     name: string;
-    phone: string | null;
+    /** Raqamning o'zi kelmaydi — `RaqamTugma` ochadi (TZ-1 §5) */
+    hasPhone: boolean;
     address: string | null;
     workHours: string | null;
     delivery: boolean;
@@ -219,14 +221,7 @@ export default function Detal() {
             ) : null}
           </View>
 
-          {p.shop.phone && (
-            <Pressable
-              style={[s.btn, s.btnGhost]}
-              onPress={() => void Linking.openURL(`tel:${p.shop.phone}`)}
-            >
-              <Text style={s.btnGhostText}>{p.shop.phone}</Text>
-            </Pressable>
-          )}
+          {p.shop.hasPhone && !isMine ? <RaqamTugma kind="part" id={p.id} /> : null}
         </View>
 
         {isMine ? (

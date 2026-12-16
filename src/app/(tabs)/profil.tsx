@@ -205,18 +205,13 @@ function OwnProfil() {
               title={t("mob.profile.editTitle")}
               onPress={() => router.push("/profil/tahrir")}
             />
-            {/* Raqami YO'Q hisob — Google/Apple bilan ochilgani
-                (2026-09-17, A10). Server e'lon berish va kontakt
-                ochishda raqam so'raydi; odam uni to'siqqa urilmasdan
-                ham qo'sha olishi kerak. */}
-            {user && !user.phone ? (
-              <ListRow
-                icon={<Badge icon="phone" />}
-                title={t("mob.phone.title")}
-                hint={t("mob.phone.hint")}
-                onPress={() => router.push("/profil/telefon")}
-              />
-            ) : null}
+            {/* Telefon, parol, Google, Telegram — bitta joyda (TZ-1 §11) */}
+            <ListRow
+              icon={<Badge icon="shield" />}
+              title={t("kirish.usullar")}
+              hint={user && !user.phone ? t("mob.phone.hint") : t("kirish.usullarIzoh")}
+              onPress={() => router.push("/profil/kirish")}
+            />
             <ListRow
               icon={<Badge icon="bell" />}
               title={t("mob.profile.notifications")}

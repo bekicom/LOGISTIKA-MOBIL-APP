@@ -37,18 +37,8 @@ import { color, radius, space, themed } from "@/lib/theme";
 import { t } from "@/lib/i18n";
 
 export type Links = {
+  /** Egasining SHAXSIY chati. Guruhdagi postga havola kelmaydi (TZ-1 §6) */
   telegram: string | null;
-  /**
-   * Guruhdagi ASL e'lon (2026-09-13).
-   *
-   * `telegram` endi raqam bo'lsa egasining SHAXSIY chatini ochadi
-   * (mijoz: «guruhga emas, egaga yozish kerak»).
-   *
-   * Postga alohida havola 2026-09-15 da OLIB TASHLANDI (mijoz talabi).
-   * Maydon faqat tugma yorlig'ini tanlash uchun qoldi: `telegram` bilan
-   * teng bo'lsa tugma guruhdagi postni ochadi.
-   */
-  telegramPost?: string | null;
   whatsapp: string | null;
   tel: string | null;
   sms: string | null;
@@ -59,13 +49,13 @@ export function hasAnyLink(l: Links | null | undefined): boolean {
 }
 
 /** Telegram va WhatsApp — o'z ranglari bilan, boshqalari ikonka */
-function Logo({ kind }: { kind: "telegram" | "whatsapp" }) {
+function Logo({ kind, oq }: { kind: "telegram" | "whatsapp"; oq?: boolean }) {
   if (kind === "telegram") {
     return (
       <Svg width={19} height={19} viewBox="0 0 24 24">
         <Path
           d="M12 0a12 12 0 1 0 0 24 12 12 0 0 0 0-24zm5.56 8.22-1.86 8.78c-.14.62-.51.77-1.03.48l-2.85-2.1-1.37 1.32c-.15.15-.28.28-.58.28l.2-2.9 5.29-4.78c.23-.2-.05-.32-.36-.12l-6.53 4.11-2.81-.88c-.61-.19-.62-.61.13-.9l10.99-4.24c.51-.18.96.12.78.95z"
-          fill="#229ED9"
+          fill={oq ? "#fff" : "#229ED9"}
         />
       </Svg>
     );
@@ -100,7 +90,7 @@ function LinkButton({
       accessibilityLabel={label}
       style={({ pressed }) => [s.btn, primary && s.btnPrimary, pressed && { opacity: 0.75 }]}
     >
-      {logo ? <Logo kind={logo} /> : null}
+      {logo ? <Logo kind={logo} oq={primary} /> : null}
       {icon ? <Icon name={icon} size={18} stroke={primary ? "#fff" : color.brand} /> : null}
       <Text style={[s.btnText, primary && { color: "#fff" }]} numberOfLines={1}>
         {label}
@@ -109,14 +99,7 @@ function LinkButton({
   );
 }
 
-export function ContactLinks({
-  links,
-  hasPhone,
-}: {
-  links: Links | null | undefined;
-  /** Asl e'londa raqam bormi — izoh matni shunga qarab yoziladi */
-  hasPhone?: boolean;
-}) {
+export function ContactLinks({ links }: { links: Links | null | undefined }) {
   if (!hasAnyLink(links) || !links) return null;
 
   return (
@@ -129,14 +112,7 @@ export function ContactLinks({
       {links.telegram ? (
         <LinkButton
           href={links.telegram}
-          /* Havola shaxsiy chatga ketayotgan bo'lsa yorliq ham
-             shuni aytadi — «Telegramda ochish» degan matn odamni
-             guruhga boradi deb o'ylatardi */
-          label={
-            links.telegramPost && links.telegramPost !== links.telegram
-              ? t("contactCard.tgWriteOwner")
-              : t("mob.clink.telegram")
-          }
+          label={t("contactCard.tgWriteOwner")}
           logo="telegram"
           primary
         />
@@ -154,11 +130,6 @@ export function ContactLinks({
 
       {/* «Guruhdagi e'lonni ko'rish» havolasi OLIB TASHLANDI
           (2026-09-15, mijoz talabi, webda ham) */}
-
-      {/* Raqamsiz e'londa odam nima kutishini bilishi kerak */}
-      {hasPhone === false && links.telegram ? (
-        <Text style={s.note}>{t("mob.clink.noPhoneNote")}</Text>
-      ) : null}
     </View>
   );
 }
@@ -182,8 +153,6 @@ const s = themed(() => ({
     borderColor: color.border,
     backgroundColor: color.card,
   },
-  btnPrimary: { backgroundColor: "#229ED9", borderColor: "#229ED9", flexBasis: "100%" },
+  btnPrimary: { backgroundColor: "#229ED9", borderColor: "#229ED9", flexGrow: 0, flexBasis: "auto" },
   btnText: { fontSize: 13.5, fontWeight: "700", color: color.foreground },
-
-  note: { fontSize: 11.5, color: color.mutedForeground, lineHeight: 17 },
 }));

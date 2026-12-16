@@ -27,7 +27,7 @@
  * kelmaydi, ekranda yashirilmaydi.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { FlatList, Linking, Pressable, View } from "react-native";
+import { FlatList, Pressable, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Location from "expo-location";
@@ -42,6 +42,7 @@ import { api } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import { color, radius, shadow, space, themed, themeName } from "@/lib/theme";
 import { serviceSpecLabel, t } from "@/lib/i18n";
+import { RaqamTugma } from "@/components/Raqam";
 
 type Kind = "load" | "truck" | "master" | "shop";
 const KINDS: Kind[] = ["load", "truck", "master", "shop"];
@@ -102,7 +103,8 @@ type PinItem = {
   id: string;
   kind: Kind;
   title: string;
-  phone: string | null;
+  /** Ustaxona raqami — ochish yo'li, raqamning o'zi emas (TZ-1 §5) */
+  raqam: { kind: "shop"; id: string } | null;
   parts: Parts;
 };
 
@@ -643,15 +645,7 @@ function PinCard({ item, onOpen }: { item: PinItem; onOpen: () => void }) {
       </View>
 
       <View style={s.cardBtns}>
-        {item.phone ? (
-          <Pressable
-            onPress={() => void Linking.openURL(`tel:${item.phone}`)}
-            style={s.ghost}
-          >
-            <Icon name="phone" size={16} stroke={color.brand} />
-            <Text style={s.ghostText}>{t("mob.clink.call")}</Text>
-          </Pressable>
-        ) : null}
+        {item.raqam ? <RaqamTugma kind={item.raqam.kind} id={item.raqam.id} messenjer={false} /> : null}
         <Pressable onPress={onOpen} style={s.primary}>
           <Text style={s.primaryText}>{t("mob.map.open")}</Text>
         </Pressable>

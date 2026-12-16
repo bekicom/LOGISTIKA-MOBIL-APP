@@ -19,6 +19,7 @@ import { PushAsk } from "@/components/PushAsk";
 import { XabarchaJoyi } from "@/components/Xabarcha";
 import { AiRozilikOynasi } from "@/components/AiRozilik";
 import { AiRobot } from "@/components/AiRobot";
+import { TelefonDevor } from "@/components/TelefonDevor";
 import { IntroVideo } from "@/components/IntroVideo";
 import { useOutboxRunner } from "@/lib/use-outbox";
 import { useXaridKuzatuvchi } from "@/lib/use-xarid";
@@ -152,6 +153,8 @@ function Shell() {
       />
       {/* TZ5-F: AI robot — har ekranda, suriladigan (`AiRobot.tsx`) */}
       <AiRobot />
+      {/* Telefonsiz hisob: «Raqamingizni tasdiqlang» (TZ-1 §1) */}
+      <TelefonDevor />
       {/* «Saqlandi» kabi qisqa xabar — ekranlar USTIDA (`Xabarcha.tsx`) */}
       <XabarchaJoyi />
     </>

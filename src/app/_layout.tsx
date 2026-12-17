@@ -20,6 +20,7 @@ import { XabarchaJoyi } from "@/components/Xabarcha";
 import { AiRozilikOynasi } from "@/components/AiRozilik";
 import { AiRobot } from "@/components/AiRobot";
 import { TelefonDevor } from "@/components/TelefonDevor";
+import { SiznikiOyna } from "@/components/OchiqManba";
 import { IntroVideo } from "@/components/IntroVideo";
 import { useOutboxRunner } from "@/lib/use-outbox";
 import { useXaridKuzatuvchi } from "@/lib/use-xarid";
@@ -155,6 +156,7 @@ function Shell() {
       <AiRobot />
       {/* Telefonsiz hisob: «Raqamingizni tasdiqlang» (TZ-1 §1) */}
       <TelefonDevor />
+      <SiznikiOyna />
       {/* «Saqlandi» kabi qisqa xabar — ekranlar USTIDA (`Xabarcha.tsx`) */}
       <XabarchaJoyi />
     </>

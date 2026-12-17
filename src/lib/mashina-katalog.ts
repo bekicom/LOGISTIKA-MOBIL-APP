@@ -30,7 +30,7 @@ export type KategoriyaInfo = {
 };
 
 const KUZOV = ["ochiq", "tent", "furgon"] as const;
-export const TIRKAMA_TURLARI = ["tent", "ref", "izoterm", "bort", "tral", "konteynerovoz", "tsisterna"] as const;
+export const TIRKAMA_TURLARI = ["tent", "ref", "izoterm", "bort", "tral", "konteynerovoz", "tsisterna", "avtovoz", "skotovoz"] as const;
 /** Tirkama turi → `VehicleType.key` (lenta va moslash shu bilan ishlaydi) */
 export const TIRKAMA_VT: Record<(typeof TIRKAMA_TURLARI)[number], string> = {
   tent: "tent",
@@ -40,7 +40,29 @@ export const TIRKAMA_VT: Record<(typeof TIRKAMA_TURLARI)[number], string> = {
   tral: "tral",
   konteynerovoz: "konteyner",
   tsisterna: "avtotsisterna",
+  avtovoz: "avtovoz",
+  skotovoz: "skotovoz",
 };
+
+/** Tirkama turi → `VehicleType.key`; admin qo'shgan turda kalitning o'zi */
+export const tirkamaVt = (v: string): string => TIRKAMA_VT[v as keyof typeof TIRKAMA_VT] ?? v;
+
+/* Dastur bilan birga kelgan turlar — ular quyidagi kategoriyalarda joylashgan */
+const TANISH = new Set(
+  "labo,bongo,furgon,isuzu,isuzu10,tent,fura,izoterm,ref,avtopoyezd,samosval,platforma,konteyner,tral,skotovoz,avtovoz,avtotsisterna,cement,fuel-tanker,gas-tanker,special,boshqa".split(","),
+);
+
+/**
+ * Admin keyin qo'shgan turlar (TZ-2 §18): kategoriyasi kodda yozilmagan, lekin
+ * Parkimda, tirkamada va Bozorda ham o'zi chiqadi — dasturchi kerak emas.
+ */
+export const yangiTurlar = <T extends { key: string }>(turlar: readonly T[]): T[] => turlar.filter((t) => !TANISH.has(t.key));
+
+/** Kategoriya turlari: kodda yozilgani va (yuk mashinasida) admin qo'shgani */
+export function kategoriyaTurlari<T extends { key: string }>(info: KategoriyaInfo, turlar: readonly T[]): T[] {
+  const oz = turlar.filter((t) => info.turlar.includes(t.key));
+  return info.key === "isuzu" ? [...oz, ...yangiTurlar(turlar)] : oz;
+}
 
 export const KATEGORIYALAR: readonly KategoriyaInfo[] = [
   {
@@ -60,7 +82,7 @@ export const KATEGORIYALAR: readonly KategoriyaInfo[] = [
   {
     key: "isuzu",
     part: "SINGLE",
-    turlar: ["isuzu", "isuzu10", "furgon", "tent", "ref", "izoterm"],
+    turlar: ["isuzu", "isuzu10", "furgon", "tent", "ref", "izoterm", "avtovoz", "skotovoz"],
     maydonlar: [
       { k: "capacityT", tur: "son" },
       { k: "kuzov", tur: "tanlov", variant: KUZOV },

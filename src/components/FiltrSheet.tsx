@@ -32,6 +32,7 @@ import * as Haptics from "expo-haptics";
 import { Icon } from "./Icon";
 import { TruckTypeGrid } from "./TruckImage";
 import { Button } from "./ui";
+import { YukNomiMaydon } from "./YukNomi";
 import { ErrorBox } from "./state";
 import { useApi } from "@/lib/use-api";
 import { SPRING, useReduceMotion } from "@/lib/motion";
@@ -52,10 +53,13 @@ export type Filtr = {
   vehicleTypeIds: number[];
   vehicleNames: string[];
   readyNow: boolean;
+  /** Yuk nomi va «Faqat gabaritsiz» (TZ-2 §17, §18) — faqat yuk lentasida */
+  yuk: string;
+  gabarit: boolean;
 };
 
 export const EMPTY_FILTR: Filtr = {
-  from: [], to: [], vehicleTypeIds: [], vehicleNames: [], readyNow: false,
+  from: [], to: [], vehicleTypeIds: [], vehicleNames: [], readyNow: false, yuk: "", gabarit: false,
 };
 
 /** Serverdagi `parseFilters` kutgan ko'rinishga o'giradi (`fromId=3,7,9`) */
@@ -65,6 +69,8 @@ export function filtrToQuery(f: Filtr): string {
   if (f.to.length) q.set("toId", f.to.map((j) => j.id).join(","));
   if (f.vehicleTypeIds.length) q.set("vehicleTypeId", f.vehicleTypeIds.join(","));
   if (f.readyNow) q.set("readyNow", "1");
+  if (f.yuk.trim()) q.set("yuk", f.yuk.trim());
+  if (f.gabarit) q.set("gabarit", "1");
   return q.toString();
 }
 
@@ -162,6 +168,8 @@ export function YonalishAlmashtir({
 export function filtrChips(f: Filtr): { key: keyof Filtr; label: string }[] {
   const out: { key: keyof Filtr; label: string }[] = [];
   if (f.vehicleTypeIds.length) out.push({ key: "vehicleTypeIds", label: f.vehicleNames.join(", ") });
+  if (f.yuk.trim()) out.push({ key: "yuk", label: f.yuk.trim() });
+  if (f.gabarit) out.push({ key: "gabarit", label: t("tz2.gabaritsiz") });
   if (f.readyNow) out.push({ key: "readyNow", label: t("mob.loads.readyNow") });
   return out;
 }
@@ -249,6 +257,8 @@ export function FiltrSheet({
                aks holda aylantiradi (`useSheetDrag`) */
             onScroll={drag.onScroll}
             scrollEventThrottle={16}
+            keyboardShouldPersistTaps="handled"
+            automaticallyAdjustKeyboardInsets
           >
             {/* Yo'nalish */}
             <View style={s.sectionHead}>
@@ -289,6 +299,13 @@ export function FiltrSheet({
               </Pressable>
             </View>
 
+            {/* Yuk nomi — yo'nalishdan keyin, webdagidek (TZ-2 §17) */}
+            {kind === "load" ? (
+              <View style={s.section}>
+                <YukNomiMaydon value={draft.yuk} onChange={(yuk) => setDraft((d) => ({ ...d, yuk }))} />
+              </View>
+            ) : null}
+
             {/* Transport turi */}
             <View style={s.section}>
               <View style={s.sectionHead}>
@@ -313,6 +330,14 @@ export function FiltrSheet({
                   <View style={[s.knob, draft.readyNow && s.knobOn]} />
                 </View>
               </Pressable>
+              {kind === "load" ? (
+                <Pressable style={s.switchRow} onPress={() => setDraft((d) => ({ ...d, gabarit: !d.gabarit }))}>
+                  <Text style={s.switchLabel}>{t("tz2.faqatGabaritsiz")}</Text>
+                  <View style={[s.switch, draft.gabarit && s.switchOn]}>
+                    <View style={[s.knob, draft.gabarit && s.knobOn]} />
+                  </View>
+                </Pressable>
+              ) : null}
             </View>
           </ScrollView>
 

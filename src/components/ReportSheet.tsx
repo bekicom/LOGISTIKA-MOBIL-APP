@@ -24,12 +24,18 @@ import { Text } from "@/components/Text";
 import { Sheet } from "@/components/Sheet";
 import { Button, Field } from "@/components/ui";
 import { Icon } from "@/components/Icon";
+import { xabarcha } from "@/components/Xabarcha";
+import { guestBlocked } from "@/lib/guest-gate";
 import { api, FuramError } from "@/lib/api";
 import { color, font, space, themed } from "@/lib/theme";
 import { t } from "@/lib/i18n";
 
 /** Server bilan BIR XIL ro'yxat — `furam/src/lib/abuse.ts` */
-export const ABUSE_KINDS = ["SPAM", "INSULT", "FRAUD", "SEXUAL", "VIOLENCE", "FAKE", "OTHER"] as const;
+export const ABUSE_KINDS = ["SPAM", "INSULT", "FRAUD", "SEXUAL", "VIOLENCE", "FAKE", "NOT_LOAD", "WRONG_PHONE", "OUTDATED", "OTHER"] as const;
+/** Yuk, transport, safar va so'rovda — mijozning ro'yxati (TZ-2 §20), webdagi `shikoyat-tugma.tsx` bilan bir xil */
+const ELON_SABAB = ["NOT_LOAD", "FAKE", "WRONG_PHONE", "OUTDATED", "FRAUD", "OTHER"] as const;
+const ELON: readonly string[] = ["load", "vehicle", "ride", "request"];
+const MULOQOT = ABUSE_KINDS.filter((k) => !["NOT_LOAD", "WRONG_PHONE", "OUTDATED"].includes(k));
 export type AbuseTarget =
   | "message" | "user" | "load" | "vehicle" | "sale" | "part" | "service"
   | "ride" | "request" | "order";
@@ -56,6 +62,8 @@ export function ReportSheet({
   const [block, setBlock] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const elon = ELON.includes(target);
+  const sabablar: readonly string[] = !elon ? MULOQOT : target === "load" ? ELON_SABAB : ELON_SABAB.filter((k) => k !== "NOT_LOAD");
 
   function yop() {
     setKind(null);
@@ -83,6 +91,7 @@ export function ReportSheet({
       });
       onDone?.(!!r.blocked);
       yop();
+      if (elon) xabarcha({ matn: t("tz2.shRahmat") });
     } catch (e) {
       const fe = e as FuramError;
       /* Takror shikoyat — XATO EMAS: odam allaqachon yozgan va
@@ -102,10 +111,10 @@ export function ReportSheet({
   return (
     <Sheet open={open} onClose={yop} title={t("mob.abuse.title")}>
       <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: 460 }}>
-        <Text style={s.hint}>{t("mob.abuse.hint")}</Text>
+        <Text style={s.hint}>{t(elon ? "tz2.shikoyatIzoh" : "mob.abuse.hint")}</Text>
 
         <View style={s.list}>
-          {ABUSE_KINDS.map((k) => (
+          {sabablar.map((k) => (
             <Pressable
               key={k}
               onPress={() => {
@@ -119,7 +128,7 @@ export function ReportSheet({
               <View style={[s.dot, kind === k && s.dotOn]}>
                 {kind === k ? <View style={s.dotIn} /> : null}
               </View>
-              <Text style={s.rowText}>{t(`mob.abuse.k_${k}`)}</Text>
+              <Text style={s.rowText}>{t(elon ? `tz2.sh.${k}` : `mob.abuse.k_${k}`)}</Text>
             </Pressable>
           ))}
         </View>
@@ -188,6 +197,27 @@ const s = themed(() => ({
 
   err: { fontSize: font.caption, color: color.danger, marginTop: space.md },
 }));
+
+/** E'lon kartasidagi bayroqcha — har e'londa (TZ-2 §20). Karta ochilmaydi */
+export function ShikoyatBelgi({ target, id }: { target: AbuseTarget; id: string }) {
+  const [ochiq, setOchiq] = useState(false);
+  return (
+    <>
+      <Pressable
+        onPress={() => {
+          if (!guestBlocked()) setOchiq(true);
+        }}
+        hitSlop={10}
+        accessibilityRole="button"
+        accessibilityLabel={t("tz2.shikoyat")}
+        style={({ pressed }) => pressed && { opacity: 0.5 }}
+      >
+        <Icon name="alert" size={18} stroke={color.iconFaint} />
+      </Pressable>
+      {ochiq ? <ReportSheet open onClose={() => setOchiq(false)} target={target} targetId={id} /> : null}
+    </>
+  );
+}
 
 /** Ro'yxat qatoridagi «⋯» menyusi uchun kichik yordamchi tugma */
 export function ReportRow({ onPress, label }: { onPress: () => void; label?: string }) {

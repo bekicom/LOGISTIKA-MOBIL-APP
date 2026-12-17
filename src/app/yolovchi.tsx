@@ -27,6 +27,7 @@ import { Button, Field } from "@/components/ui";
 import { Empty, ErrorBox, Skeleton } from "@/components/state";
 import { fmtNum } from "@/components/cards";
 import { ReportSheet } from "@/components/ReportSheet";
+import { MeningElonim } from "@/components/OchiqManba";
 import { api, FuramError } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import { useAuth } from "@/lib/auth-context";
@@ -40,15 +41,15 @@ type Safar = {
   from: string;
   to: string;
   departAt: string;
-  seatsFree: number;
-  seatsTotal: number;
-  price: number;
+  /** `null` — e'londa yozilmagan (TZ-2 §22) */
+  seatsFree: number | null;
+  seatsTotal: number | null;
+  price: number | null;
   currency: string;
   isNegotiable: boolean;
   vehicle: string | null;
   driver: { name: string; isVerified: boolean };
   source?: string;
-  groupCount?: number;
   timeKnown?: boolean;
   vehicleKind?: string | null;
   plateNo?: string | null;
@@ -65,12 +66,11 @@ type Sorov = {
   to: string;
   departAt: string | null;
   timeKnown: boolean;
-  people: number;
+  people: number | null;
   baggageNote: string | null;
   withParcel: boolean;
   note: string | null;
   source: string;
-  groupCount: number;
   offers: number;
   mine: boolean;
   egaId?: string | null;
@@ -87,7 +87,16 @@ function kun(iso: string) {
   const d = new Date(iso);
   return `${ikki(d.getDate())}.${ikki(d.getMonth() + 1)}`;
 }
-const tarmoq = (src?: string) => (src === "WHATSAPP" ? "WhatsApp" : "Telegram");
+
+/** «Ochiq manba · Bu mening e'lonim» — tarmoq va guruh nomisiz (TZ-2 §12) */
+function ManbaQatorcha({ tur, id, onOzgardi }: { tur: "ride" | "request"; id: string; onOzgardi: () => void }) {
+  return (
+    <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: 8, marginTop: 4 }}>
+      <Text style={s.manba}>{t("tz2.manba")}</Text>
+      <MeningElonim tur={tur} id={id} onOzgardi={onOzgardi} />
+    </View>
+  );
+}
 
 export default function Yolovchi() {
   const insets = useSafeAreaInsets();
@@ -181,7 +190,7 @@ export default function Yolovchi() {
         </View>
         <Text style={s.meta}>
           {r.timeKnown === false ? t("yolovchi.vaqtKelishiladi") : vaqt(r.departAt)} ·{" "}
-          {r.seatsTotal > 0 ? t("yolovchiUi.joy", { n: r.seatsFree }) : t("yolovchi.orinAytilmagan")}
+          {r.seatsTotal ? t("yolovchiUi.joy", { n: r.seatsFree ?? 0 }) : `${t("tz2.orin")}: ${t("tz2.korsatilmagan")}`}
           {r.vehicleKind ? ` · ${t(`yolovchi.tur_${r.vehicleKind}`)}` : ""}
         </Text>
         {/* Bo'sh maydon ko'rsatilmaydi (TZ 29-okt §13-11): mashina/haydovchi
@@ -194,23 +203,20 @@ export default function Yolovchi() {
           </Text>
         ) : null}
         {importli ? (
-          <Text style={s.manba} numberOfLines={1}>
-            {t("yolovchi.manba", { tarmoq: tarmoq(r.source) })}
-            {(r.groupCount ?? 1) > 1 ? ` · ${t("yolovchi.guruhlarda", { n: r.groupCount ?? 1 })}` : ""}
-          </Text>
+          <ManbaQatorcha tur="ride" id={r.id} onOzgardi={safarlar.reload} />
         ) : null}
         <View style={s.pastki}>
           <Text style={s.narx}>
-            {!r.price ? t("yolovchi.narxKelishiladi") : `${fmtNum(r.price)} ${r.currency}`}
+            {!r.price ? t(importli ? "tz2.narxYoq" : "yolovchi.narxKelishiladi") : `${fmtNum(r.price)} ${r.currency}`}
           </Text>
           {importli ? (
             r.hasPhone ? <RaqamTugma kind="ride" id={r.id} messenjer={false} /> : null
           ) : (
             <Pressable
               onPress={() => och(r)}
-              disabled={r.seatsFree < 1}
+              disabled={!r.seatsFree}
               accessibilityRole="button"
-              style={({ pressed }) => [s.bronBtn, (pressed || r.seatsFree < 1) && { opacity: 0.6 }]}
+              style={({ pressed }) => [s.bronBtn, (pressed || !r.seatsFree) && { opacity: 0.6 }]}
             >
               <Text style={s.bronText}>{t("yolovchiUi.bron")}</Text>
             </Pressable>
@@ -229,17 +235,14 @@ export default function Yolovchi() {
         {r.mine ? null : shikoyatBelgi("request", r)}
       </View>
       <Text style={s.meta}>
-        {r.kind === "POCHTA" ? `📦 ${t("yolovchi.pochta")}` : t("yolovchi.odam", { n: r.people })} ·{" "}
+        {r.kind === "POCHTA" ? `📦 ${t("yolovchi.pochta")}` : r.people ? t("tz2.nYolovchi", { n: r.people }) : `${t("tz2.yolovchi")}: ${t("tz2.korsatilmagan")}`} ·{" "}
         {r.departAt ? (r.timeKnown ? vaqt(r.departAt) : kun(r.departAt)) : t("yolovchi.vaqtKelishiladi")}
         {r.withParcel && r.kind !== "POCHTA" ? ` · 📦 ${t("yolovchi.pochtaHam")}` : ""}
       </Text>
       {r.baggageNote ? <Text style={s.meta}>{r.baggageNote}</Text> : null}
       {r.note ? <Text style={s.izoh}>{r.note}</Text> : null}
       {r.source !== "FURAM" ? (
-        <Text style={s.manba} numberOfLines={1}>
-          {t("yolovchi.manba", { tarmoq: tarmoq(r.source) })}
-          {r.groupCount > 1 ? ` · ${t("yolovchi.guruhlarda", { n: r.groupCount })}` : ""}
-        </Text>
+        <ManbaQatorcha tur="request" id={r.id} onOzgardi={sorovlar.reload} />
       ) : null}
       <View style={s.pastki}>
         <Text style={s.meta}>{r.offers > 0 ? t("yolovchi.takliflarSoni", { n: r.offers }) : ""}</Text>
@@ -342,7 +345,7 @@ export default function Yolovchi() {
             </Text>
             <Text style={s.bosh}>{t("yolovchiUi.necha")}</Text>
             <View style={s.joylar}>
-              {Array.from({ length: Math.min(4, bron.seatsFree) }, (_, i) => i + 1).map((n) => (
+              {Array.from({ length: Math.min(4, bron.seatsFree ?? 0) }, (_, i) => i + 1).map((n) => (
                 <Pressable
                   key={n}
                   onPress={() => setJoy(n)}

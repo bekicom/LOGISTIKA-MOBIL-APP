@@ -15,7 +15,8 @@ import Svg, { Path } from "react-native-svg";
 import { Icon } from "@/components/Icon";
 import { TruckImage } from "@/components/TruckImage";
 import { Bekat, NarxQutisi, Qator, YolNuqtalari } from "@/components/ElonTafsilot";
-import { Chip, ago, davlatNomi, elonNomi } from "@/components/cards";
+import { Chip, ago, davlatNomi, elonNomi, tolovNomi } from "@/components/cards";
+import { ManbaQatori } from "@/components/OchiqManba";
 import { Button, Field, Notice } from "@/components/ui";
 import { ErrorBox, Skeleton } from "@/components/state";
 import { api, FuramError } from "@/lib/api";
@@ -32,7 +33,7 @@ import { ContactLinks, type Links } from "@/components/ContactLinks";
 import { TakeLoad } from "@/components/TakeLoad";
 import { AloqaTugmalari, KartaTakliflar } from "@/components/Takliflar";
 import { NarxMaslahat } from "@/components/NarxMaslahat";
-import { MessenjerYopiq, raqamYozuvi, useRaqam } from "@/components/Raqam";
+import { raqamYozuvi, useRaqam } from "@/components/Raqam";
 
 type Load = {
   id: string; slug: string | null; title: string | null; description: string | null;
@@ -44,17 +45,24 @@ type Load = {
   panel?: { bor: boolean } | null;
   /** Ochiq manbadan (Telegram) — yukni olishda narx so'raladi */
   ochiqManba?: boolean;
+  aloqa?: "tel" | "profil" | null;
+  /** Ochiq manba e'loni, egasi FURAMda — «Chatga yozish» (TZ-2 §24) */
+  egasiBor?: boolean;
+  canMessage?: boolean;
+  cargoName?: string | null;
   views: number; createdAt: string;
   route: { from: string; fromCountry: string; to: string; toCountry: string };
   cargo: {
     weightT: number | null; volumeM3: number | null; vehicleCount: number;
     isExtraLoad: boolean; isReadyNow: boolean; loadingDate: string | null;
+    isOversize?: boolean; lengthM?: number | null; widthM?: number | null; heightM?: number | null;
+    carCount?: number | null; headCount?: number | null;
     vehicleType: { key: string; name: string };
     altVehicleTypes: { key: string; name: string }[];
   };
   price: {
     amount: number | null; currency: string; isNegotiable: boolean;
-    advance: number | null; paymentType: string;
+    advance: number | null; paymentType: string | null;
   };
   owner: {
     id: string; name: string; company: string | null; furamId: number;
@@ -68,12 +76,6 @@ type Load = {
   /** Asl Telegram e'lonida raqam bormi */
   hasPhone: boolean;
 };
-
-/* FUNKSIYA, o'zgarmas emas: modul yuklanganda til hali
-   o'qilmagan bo'ladi va matn o'zbekchada qotib qolardi. */
-function pay(): Record<string, string> {
-  return { CASH: t("mob.load.cash"), TRANSFER: t("mob.load.transfer"), MIXED: t("mob.load.mixed") };
-}
 
 function money(n: number, cur: string) {
   return `${new Intl.NumberFormat("ru-RU").format(n)} ${cur}`;
@@ -102,6 +104,13 @@ export default function YukTafsiloti() {
   const raqam = useRaqam("load", String(id), reload);
 
   const c = data?.cargo;
+  /* Raqam bo'lsa — qo'ng'iroq; raqamsiz e'londa egasining shaxsiy chati */
+  async function bogla() {
+    if (data?.contact) return void Linking.openURL(`tel:${data.contact}`);
+    if (data?.aloqa !== "profil") return void raqam.ochish();
+    const u = data.links?.telegram ?? (await raqam.ochish())?.links.telegram;
+    if (u) void Linking.openURL(u);
+  }
 
   /* ── TELEGRAM E'LONI: ASL POST KO'RSATILMAYDI (2026-09-21, Bekzod) ──
      `description` ga guruhdagi xabar butunlay tushadi: «📱 Tel: • • •»,
@@ -112,8 +121,14 @@ export default function YukTafsiloti() {
      («lar: https://t») — bunday nom ham chiqmaydi. Odamlar o'zi
      yozgan e'lonlarga tegilmaydi. */
   const tg = !!data?.ochiqManba;
-  const izoh = tg ? null : data?.description ?? null;
+  /* Server ochiq manbada faqat TOZALANGAN izoh beradi (TZ-2 §8): asl xabar
+     yo'q, raqam va havolalar kesilgan */
+  const izoh = data?.description ?? null;
   const nom = elonNomi(data?.title, tg);
+  const raqamsiz = data?.aloqa === "profil";
+  const yoq = t("tz2.korsatilmagan");
+  const olcham = c?.isOversize ? [c.lengthM, c.widthM, c.heightM].some((x) => x != null) ? [c.lengthM, c.widthM, c.heightM].map((x) => x ?? "—").join(" × ") + " m" : t("tz2.ha") : null;
+  const yozish = !tg || !!data?.egasiBor;
 
   return (
     <View style={[s.root, { paddingTop: insets.top }]}>
@@ -170,7 +185,7 @@ export default function YukTafsiloti() {
                     </View>
                     {c.altVehicleTypes.map((a) => (
                       <View key={a.key} style={s.typeAlt}>
-                        <Text style={s.typeAltText}>{a.name}</Text>
+                        <Text style={s.typeAltText} numberOfLines={1}>{a.name}</Text>
                       </View>
                     ))}
                   </View>
@@ -201,6 +216,7 @@ export default function YukTafsiloti() {
               ) : null}
 
               <NarxQutisi
+                kelishiladi={data.price.isNegotiable}
                 narx={
                   data.price.isNegotiable || data.price.amount == null
                     ? null
@@ -214,20 +230,23 @@ export default function YukTafsiloti() {
 
             {/* ── Ma'lumotlar — ikonkali ro'yxat ── */}
             <View style={[s.card, s.listCard]}>
-              <Qator icon="package" label={t("mob.load.weight")} value={c.weightT != null ? `${c.weightT} t` : "—"} />
-              <Qator icon="grid" label={t("mob.last.volume")} value={c.volumeM3 != null ? `${c.volumeM3} m³` : "—"} />
+              <Qator icon="package" label={t("mob.load.weight")} value={c.weightT != null ? `${c.weightT} t` : yoq} />
+              <Qator icon="grid" label={t("mob.last.volume")} value={c.volumeM3 != null ? `${c.volumeM3} m³` : yoq} />
+              {olcham ? <Qator icon="grid" label={t("tz2.gabaritsizYuk")} value={olcham} /> : null}
+              {c.carCount != null ? <Qator icon="truck" label={t("tz2.mashinaSoni")} value={String(c.carCount)} /> : null}
+              {c.headCount != null ? <Qator icon="package" label={t("tz2.boshSoni")} value={String(c.headCount)} /> : null}
               <Qator icon="truck" label={t("mob.last.truckCount")} value={String(c.vehicleCount)} />
               <Qator
                 icon="clock"
                 label={t("mob.load.loading")}
-                value={c.isReadyNow ? t("mob.loads.readyNow") : c.loadingDate ? date(c.loadingDate) : "—"}
+                value={c.isReadyNow ? t("mob.loads.readyNow") : c.loadingDate ? date(c.loadingDate) : yoq}
                 tone={c.isReadyNow ? color.successText : undefined}
               />
               <Qator
                 icon="wallet"
                 label={t("mob.post.payType")}
                 value={[
-                  pay()[data.price.paymentType] ?? data.price.paymentType,
+                  tolovNomi(data.price.paymentType),
                   data.price.advance
                     ? t("mob.load.advance", { sum: money(data.price.advance, data.price.currency) ?? "" })
                     : null,
@@ -258,10 +277,10 @@ export default function YukTafsiloti() {
                 faqat qo'ng'iroq va manba guruhi tugmasi */}
             {!data.isMine ? (
               <AloqaTugmalari elon={{ kind: "load", id: data.id }}
-                egaId={data.ochiqManba ? null : (data.owner?.id ?? null)}
+                raqamsiz={raqamsiz} raqamOchiq={!!data.contact}
+                egaId={yozish && data.canMessage !== false ? (data.owner?.id ?? (data.egasiBor ? data.id : null)) : null}
                 onQongiroq={() => {
-                  if (data.contact) void Linking.openURL(`tel:${data.contact}`);
-                  else void raqam.ochish();
+                  void bogla();
                 }}
                 onTaklif={
                   data.ochiqManba || data.isTaken
@@ -272,6 +291,36 @@ export default function YukTafsiloti() {
                       }
                 }
               />
+            ) : null}
+
+            {/* Ochiq manbada egasi kartasi yo'q — raqam shu yerdan ochiladi (TZ-2 §11–§13) */}
+            {tg && !data.isMine ? (
+              <>
+                <ManbaQatori tur="load" id={data.id} onOzgardi={reload} />
+                {data.contact || data.links?.telegram ? null : (
+                  <View style={s.card}>
+                    {raqamsiz ? <Text style={s.meta}>{t("tz2.profilIzoh")}</Text> : null}
+                    {data.egasiBor ? <Text style={s.meta}>{t("tz2.egasiBor")}</Text> : null}
+                    {raqam.xato ? <Text style={s.err}>{raqam.xato}</Text> : null}
+                    <View style={{ marginTop: raqamsiz || data.egasiBor || raqam.xato ? space.md : 0 }}>
+                      <Button
+                        title={raqamsiz ? t("tz2.tgYozish") : raqamYozuvi(raqam)}
+                        onPress={() => void (raqamsiz ? bogla() : raqam.ochish())}
+                        loading={raqam.busy}
+                      />
+                    </View>
+                  </View>
+                )}
+                {data.contact ? (
+                  <Pressable style={[s.card, s.contactOpen]} onPress={() => Linking.openURL(`tel:${data.contact}`)}>
+                    <Icon name="check" size={19} stroke={color.success} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={s.contactPhone}>{data.contact}</Text>
+                      <Text style={s.contactNote}>{t("mob.load.tapToCall")}</Text>
+                    </View>
+                  </Pressable>
+                ) : null}
+              </>
             ) : null}
 
             {/* E'lon beruvchi */}
@@ -335,7 +384,6 @@ export default function YukTafsiloti() {
 
                     <View style={{ marginTop: space.md, gap: 8 }}>
                       <Button title={raqamYozuvi(raqam)} onPress={() => void raqam.ochish()} loading={raqam.busy} />
-                      <MessenjerYopiq raqam={raqam} />
                     </View>
                   </View>
                 )}
@@ -356,7 +404,7 @@ export default function YukTafsiloti() {
             {/* Telegram e'loni: egasini FURAM'ga chaqirish.
                 Shart SERVERDA hisoblangan — bu yerda takrorlansa,
                 ikkita bir-biriga mos kelmaydigan qoida bo'lardi. */}
-            {data.canInviteOwner ? <InviteOwner loadId={data.id} /> : null}
+            {data.canInviteOwner ? <InviteOwner id={data.id} /> : null}
 
             {/* «Panelimga olish» — TG/WA yukida ham (TZ 29-okt §11.1) */}
             {data.panel ? <PanelgaOlish loadId={data.id} initial={data.panel.bor} /> : null}
@@ -394,20 +442,20 @@ export default function YukTafsiloti() {
 
             {/* Shikoyat — do'kon talabi (2026-09-18, A12). O'z e'loniga
                 ko'rsatilmaydi: server ham `SELF` bilan rad qiladi. */}
-            {!data.isMine && data.owner ? (
-              <ReportRow onPress={() => setReport(true)} label={t("mob.abuse.listing")} />
+            {!data.isMine ? (
+              <ReportRow onPress={() => !guestBlocked() && setReport(true)} label={t("mob.abuse.listing")} />
             ) : null}
           </>
         ) : null}
       </ScrollView>
 
-      {report && data?.owner ? (
+      {report && data ? (
         <ReportSheet
           open
           onClose={() => setReport(false)}
           target="load"
           targetId={String(id)}
-          blockUserId={data.owner.id}
+          blockUserId={data.owner?.id ?? null}
           onDone={(blocked) => {
             /* Bloklangan bo'lsa e'lon lentada ham ko'rinmaydi —
                ekranda qolishning ma'nosi yo'q */
@@ -423,10 +471,10 @@ export default function YukTafsiloti() {
         <View style={[s.actions, { paddingBottom: insets.bottom + space.md }]}>
           <AloqaTugmalari elon={{ kind: "load", id: data.id }}
             ixcham
-            egaId={data.ochiqManba ? null : (data.owner?.id ?? null)}
+            raqamsiz={raqamsiz} raqamOchiq={!!data.contact}
+            egaId={yozish && data.canMessage !== false ? (data.owner?.id ?? (data.egasiBor ? data.id : null)) : null}
             onQongiroq={() => {
-              if (data.contact) void Linking.openURL(`tel:${data.contact}`);
-              else void raqam.ochish();
+              void bogla();
             }}
             onTaklif={
               data.ochiqManba || data.isTaken
@@ -594,6 +642,7 @@ const s = themed(() => ({
   heroImg: { width: 86, height: 54 },
   heroInfo: { flex: 1, minWidth: 0, gap: 7 },
   typeChip: {
+    maxWidth: "100%",
     flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start",
     height: 30, paddingHorizontal: 10, borderRadius: radius.control, backgroundColor: color.muted,
   },
@@ -628,7 +677,7 @@ const s = themed(() => ({
 
 
   typeRow: { flexDirection: "row", flexWrap: "wrap", gap: 7 },
-  typeAlt: { height: 34, paddingHorizontal: 12, borderRadius: radius.control, backgroundColor: color.muted, justifyContent: "center" },
+  typeAlt: { height: 34, maxWidth: "100%", paddingHorizontal: 12, borderRadius: radius.control, backgroundColor: color.muted, justifyContent: "center" },
   typeAltText: { fontSize: 13, fontWeight: "500", color: color.icon },
   hint: { fontSize: 12, color: color.mutedForeground, marginTop: 8 },
 

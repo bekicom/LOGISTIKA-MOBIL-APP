@@ -89,7 +89,7 @@ export function Qator({
 }
 
 /** «Narx» qutisi — summa yoki «Kelishiladi» */
-export function NarxQutisi({ narx }: { narx: string | null }) {
+export function NarxQutisi({ narx, kelishiladi = true }: { narx: string | null; /** `false` — narx aytilmagan (TZ-2 §7) */ kelishiladi?: boolean }) {
   return (
     <View style={s.priceBox}>
       <View style={s.priceIcon}>
@@ -102,7 +102,7 @@ export function NarxQutisi({ narx }: { narx: string | null }) {
             {narx}
           </Text>
         ) : (
-          <Text style={s.priceNego}>{t("mob.loads.negotiable")}</Text>
+          <Text style={s.priceNego}>{kelishiladi ? t("mob.loads.negotiable") : t("tz2.korsatilmagan")}</Text>
         )}
       </View>
     </View>

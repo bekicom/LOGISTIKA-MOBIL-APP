@@ -48,6 +48,7 @@ import { AiElon } from "@/components/AiElon";
 import { tariffBlocked } from "@/lib/features";
 import {
   KUZOV_TURLARI,
+  YANGI_KUZOV_TOIFALARI,
   ORINDIQ_TOIFALARI,
   TEXNIKA_TURI_TOIFASI,
   TIRKAMA_BILAN_TOIFA,
@@ -57,6 +58,7 @@ import {
   toifaJihozlari,
   type SaleToifa,
 } from "@/lib/bozor-katalog";
+import { yangiTurlar } from "@/lib/mashina-katalog";
 
 const CATS = ["FURA", "TRUCK", "TRAILER", "MINIBUS", "BUS", "SPECIAL", "CAR", "OTHER"] as const;
 const KINDS = ["FIXED", "NEGOTIABLE", "URGENT"] as const;
@@ -165,7 +167,14 @@ export default function BozorJoylash() {
   }
 
   const markaTakliflari = brand.trim() ? bozorMarkaQidir(toifa, brand).filter((m) => m.nom !== brand.trim()).slice(0, 8) : [];
-  const kuzovlar = KUZOV_TURLARI[(toifa ?? "OTHER") as SaleToifa] ?? [];
+  /* Admin qo'shgan yangi transport turlari ham ro'yxatda (TZ-2 §18) */
+  const vtlar = useApi<{ items: { key: string; name: string }[] }>("/api/vehicle-types");
+  const yangiKuzov = yangiTurlar(vtlar.data?.items ?? []);
+  const kuzovRoyxati = (tf: SaleToifa) => [
+    ...(KUZOV_TURLARI[tf] ?? []).map((k) => ({ key: k, nom: t(`saleCatalog.body.${k}`) })),
+    ...(YANGI_KUZOV_TOIFALARI.includes(tf) ? yangiKuzov.map((x) => ({ key: x.key, nom: x.name })) : []),
+  ];
+  const kuzovlar = kuzovRoyxati((toifa ?? "OTHER") as SaleToifa);
 
   function toggleFeature(k: string) {
     setFeatures((f) => (f.includes(k) ? f.filter((x) => x !== k) : [...f, k]));
@@ -453,13 +462,13 @@ export default function BozorJoylash() {
                   {toifa === TEXNIKA_TURI_TOIFASI ? t("bozorShablon.texnikaTuri") : t("bozorShablon.kuzov")}
                 </Text>
                 <View style={s.picks}>
-                  {kuzovlar.map((k) => (
+                  {kuzovlar.map(({ key: k, nom }) => (
                     <Pressable
                       key={k}
                       style={[s.pick, bodyType === k && s.pickOn]}
                       onPress={() => setBodyType(bodyType === k ? "" : k)}
                     >
-                      <Text style={[s.pickText, bodyType === k && s.pickTextOn]}>{t(`saleCatalog.body.${k}`)}</Text>
+                      <Text style={[s.pickText, bodyType === k && s.pickTextOn]}>{nom}</Text>
                     </Pressable>
                   ))}
                 </View>
@@ -521,14 +530,14 @@ export default function BozorJoylash() {
                     </View>
                     <Text style={s.label}>{t("bozorShablon.trailerBody")}</Text>
                     <View style={s.picks}>
-                      {KUZOV_TURLARI.TRAILER.map((k) => (
+                      {kuzovRoyxati("TRAILER").map(({ key: k, nom }) => (
                         <Pressable
                           key={k}
                           style={[s.pick, trailerBodyType === k && s.pickOn]}
                           onPress={() => setTrailerBodyType(trailerBodyType === k ? "" : k)}
                         >
                           <Text style={[s.pickText, trailerBodyType === k && s.pickTextOn]}>
-                            {t(`saleCatalog.body.${k}`)}
+                            {nom}
                           </Text>
                         </Pressable>
                       ))}

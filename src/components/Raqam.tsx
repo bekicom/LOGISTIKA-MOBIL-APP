@@ -17,7 +17,7 @@ import { kutilganmi, raqamKut } from "@/lib/kirgach";
 import { color, radius, themed } from "@/lib/theme";
 import { t } from "@/lib/i18n";
 
-export type RaqamTur = "load" | "truck" | "ride" | "sorov" | "sale" | "part" | "shop";
+export type RaqamTur = "load" | "truck" | "ride" | "sorov" | "sale" | "part" | "shop" | "master";
 type Ochilgan = { contact: { name: string; phone: string }; links: Links };
 
 export function useRaqam(kind: RaqamTur, id: string, onOchildi?: (r: Ochilgan) => void) {
@@ -70,33 +70,6 @@ export function raqamYozuvi(x: { busy: boolean; kirgan: boolean }): string {
   return x.busy ? t("kirish.ochilmoqda") : x.kirgan ? t("kirish.raqamKor") : t("kirish.raqamKorMehmon");
 }
 
-/**
- * Telegram / WhatsApp — raqam ochilmagan paytda. Bosilsa avval raqam
- * ochiladi (mehmonga kirish ekrani), keyin chat. Havola oldindan berilmaydi:
- * `wa.me/998…` ichida raqamning o'zi turadi.
- */
-export function MessenjerYopiq({ raqam }: { raqam: ReturnType<typeof useRaqam> }) {
-  const och = async (tur: "telegram" | "whatsapp") => {
-    const u = (await raqam.ochish())?.links[tur];
-    if (u) void Linking.openURL(u);
-  };
-  return (
-    <View style={{ flexDirection: "row", gap: 8 }}>
-      {(["telegram", "whatsapp"] as const).map((k) => (
-        <Pressable
-          key={k}
-          disabled={raqam.busy}
-          onPress={() => void och(k)}
-          accessibilityRole="button"
-          style={({ pressed }) => [s.ikkinchi, pressed && { backgroundColor: color.muted }]}
-        >
-          <Text style={s.ikkinchiMatn}>{k === "telegram" ? "Telegram" : "WhatsApp"}</Text>
-        </Pressable>
-      ))}
-    </View>
-  );
-}
-
 /** Ixcham tugma: safar, bozor, do'kon, xarita */
 export function RaqamTugma({
   kind,
@@ -133,9 +106,8 @@ export function RaqamTugma({
           </Text>
         </Pressable>
       )}
-      {!messenjer ? null : !raqam.r ? (
-        <MessenjerYopiq raqam={raqam} />
-      ) : hasAnyLink(l) ? (
+      {/* Telegram / WhatsApp / SMS — faqat raqam OCHILGANDAN keyin (TZ-2 §13) */}
+      {messenjer && raqam.r && hasAnyLink(l) ? (
         <View style={{ flexDirection: "row", gap: 8 }}>
           {(["telegram", "whatsapp"] as const).map((k) =>
             l?.[k] ? (

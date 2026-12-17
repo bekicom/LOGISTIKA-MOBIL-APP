@@ -28,6 +28,7 @@ import { MehmonStatistika } from "@/components/MehmonStatistika";
 import { ListingCard, fmtNum, type Listing } from "@/components/cards";
 import { Empty, ErrorBox, Skeleton } from "@/components/state";
 import { FiltrSheet, type Filtr, EMPTY_FILTR, filtrToQuery, filtrChips, JoylarYozuvi, YonalishAlmashtir } from "@/components/FiltrSheet";
+import { YukYoq } from "@/components/YukNomi";
 import { SaveSearch } from "@/components/SaveSearch";
 import { QidiruvYorliqlari, useQidiruvYorliqlari } from "@/components/QidiruvYorliqlari";
 import { filtrdanParams, paramsKaliti } from "@/lib/saqlangan-qidiruv";
@@ -222,6 +223,9 @@ export default function Yuklar() {
             <Skeleton />
           ) : error ? (
             <ErrorBox message={error} onRetry={reload} />
+          ) : filtr.yuk.trim() ? (
+            /* «Bu nomli yuk hozir yo'q. Yangi chiqsa xabar beraymi?» (TZ-2 §17) */
+            <YukYoq params={filtrdanParams(filtr)} onSaqlandi={ss.reload} />
           ) : chips.length > 0 || filtr.from.length > 0 || filtr.to.length > 0 || ss.xom ? (
             <Empty
               title={t("mob.loads.emptyFiltered")}

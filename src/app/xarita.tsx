@@ -104,7 +104,7 @@ type PinItem = {
   kind: Kind;
   title: string;
   /** Ustaxona raqami — ochish yo'li, raqamning o'zi emas (TZ-1 §5) */
-  raqam: { kind: "shop"; id: string } | null;
+  raqam: { kind: "shop" | "master"; id: string } | null;
   parts: Parts;
 };
 

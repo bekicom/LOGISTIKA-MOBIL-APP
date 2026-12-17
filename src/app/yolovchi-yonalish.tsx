@@ -21,14 +21,14 @@ type Safar = {
   id: string;
   departAt: string;
   timeKnown: boolean;
-  seatsFree: number;
-  seatsTotal: number;
-  price: number;
+  seatsFree: number | null;
+  seatsTotal: number | null;
+  price: number | null;
+  isNegotiable?: boolean;
   currency: string;
   vehicleKind: string | null;
   vehicle: string | null;
   source: string;
-  groupCount: number;
 };
 type Sahifa = {
   from: { id: number; name: string; country: string };
@@ -147,10 +147,10 @@ export default function YolovchiYonalish() {
                 {[q.s.vehicle, q.s.vehicleKind ? t(`yolovchi.tur_${q.s.vehicleKind}`) : null].filter(Boolean).join(" · ")}
               </Text>
               <Text style={s.meta}>
-                {q.s.seatsTotal > 0 ? t("yolovchi.joyQoldi", { n: q.s.seatsFree }) : t("yolovchi.orinAytilmagan")}
-                {q.s.source !== "FURAM" && q.s.groupCount > 1 ? ` · ${t("yolovchi.guruhlarda", { n: q.s.groupCount })}` : ""}
+                {q.s.seatsTotal ? t("yolovchi.joyQoldi", { n: q.s.seatsFree ?? 0 }) : `${t("tz2.orin")}: ${t("tz2.korsatilmagan")}`}
+                {q.s.source !== "FURAM" ? ` · ${t("tz2.manba")}` : ""}
               </Text>
-              <Text style={s.narx}>{q.s.price > 0 ? `${fmtNum(q.s.price)} ${q.s.currency}` : t("yolovchi.narxKelishiladi")}</Text>
+              <Text style={s.narx}>{q.s.price ? `${fmtNum(q.s.price)} ${q.s.currency}` : q.s.source === "FURAM" ? t("yolovchi.narxKelishiladi") : t("tz2.narxYoq")}</Text>
             </View>
           )
         }

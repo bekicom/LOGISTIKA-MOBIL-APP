@@ -37,7 +37,9 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { Button } from "@/components/ui";
 import { Icon } from "@/components/Icon";
 import { ContactLinks, type Links } from "@/components/ContactLinks";
-import { ago, davlatNomi, money } from "@/components/cards";
+import { ago, davlatNomi, money, tolovNomi } from "@/components/cards";
+import { ManbaQatori } from "@/components/OchiqManba";
+import { InviteOwner } from "@/components/InviteOwner";
 import { TruckImage } from "@/components/TruckImage";
 import { Bekat, NarxQutisi, Qator, YolNuqtalari } from "@/components/ElonTafsilot";
 import { ErrorBox, Skeleton } from "@/components/state";
@@ -50,7 +52,7 @@ import { ShareButton } from "@/components/ShareSheet";
 import { ReportRow, ReportSheet } from "@/components/ReportSheet";
 import { AloqaTugmalari, KartaTakliflar } from "@/components/Takliflar";
 import { isGuest } from "@/lib/guest";
-import { MessenjerYopiq, raqamYozuvi, useRaqam } from "@/components/Raqam";
+import { raqamYozuvi, useRaqam } from "@/components/Raqam";
 
 type Doc = { kind: string; state: string };
 
@@ -59,12 +61,19 @@ type Detail = {
   slug: string | null;
   description: string | null;
   isMine: boolean;
-  source: "USER" | "TELEGRAM" | "WHATSAPP";
+  /** Manba tarmog'i aytilmaydi (TZ-2 §12) */
+  ochiqManba?: boolean;
+  aloqa?: "tel" | "profil" | null;
+  egasiBor?: boolean;
+  canMessage?: boolean;
+  canInviteOwner?: boolean;
   views: number;
   createdAt: string;
   route: {
     from: string; fromFull: string; fromCountry: string;
     to: string; toFull: string; toCountry: string;
+    /** Manzili aytilmagan bo'sh mashina (TZ-2 §16) */
+    anyDirection?: boolean;
   };
   truck: {
     capacityT: number | null;
@@ -72,11 +81,12 @@ type Detail = {
     isFreeNow: boolean;
     freeDate: string | null;
     takesExtraLoad: boolean;
+    carCount?: number | null;
     vehicleType: { key: string; name: string };
   };
   price: {
     amount: number | null; currency: string; isNegotiable: boolean;
-    advance: number | null; paymentType: string;
+    advance: number | null; paymentType: string | null;
   };
   vehicle: {
     id: string;
@@ -121,11 +131,17 @@ export default function MashinaTafsilot() {
   useEffect(() => {
     if (taklif === "1" && taklifY != null) scrollRef.current?.scrollTo({ y: taklifY, animated: true });
   }, [taklif, taklifY]);
-  const ochiqManba = data?.source === "TELEGRAM" || data?.source === "WHATSAPP";
+  const ochiqManba = !!data?.ochiqManba;
+  const raqamsiz = data?.aloqa === "profil";
+  const yoq = t("tz2.korsatilmagan");
+  const egaId = data && data.canMessage !== false && (!ochiqManba || data.egasiBor) ? (data.owner?.id ?? (data.egasiBor ? data.id : null)) : null;
   const raqam = useRaqam("truck", String(id), reload);
-  const qongiroq = () => {
-    if (data?.contact) void Linking.openURL(`tel:${data.contact}`);
-    else void raqam.ochish();
+  /* Raqam bo'lsa — qo'ng'iroq; raqamsiz e'londa egasining shaxsiy chati (TZ-2 §11) */
+  const qongiroq = async () => {
+    if (data?.contact) return void Linking.openURL(`tel:${data.contact}`);
+    if (!raqamsiz) return void raqam.ochish();
+    const u = data?.links?.telegram ?? (await raqam.ochish())?.links.telegram;
+    if (u) void Linking.openURL(u);
   };
   const taklifga = () => {
     if (guestBlocked()) return;
@@ -261,10 +277,10 @@ export default function MashinaTafsilot() {
                 rightTone={data.truck.isFreeNow ? color.successText : undefined}
               />
               <YolNuqtalari />
-              <Bekat icon="border" city={data.route.to} country={davlatNomi(data.route.toCountry)} />
+              <Bekat icon="border" city={data.route.anyDirection ? t("tz2.istalgan") : data.route.to} country={data.route.anyDirection ? "" : davlatNomi(data.route.toCountry)} />
             </View>
 
-            <NarxQutisi narx={price} />
+            <NarxQutisi narx={price} kelishiladi={data.price.isNegotiable} />
           </View>
 
           {/* Hujjatlari joyidami — faqat park mashinasida */}
@@ -291,13 +307,14 @@ export default function MashinaTafsilot() {
             <Qator
               icon="package"
               label={t("mob.trucks.capShort")}
-              value={data.truck.capacityT != null ? `${data.truck.capacityT} t` : "—"}
+              value={data.truck.capacityT != null ? `${data.truck.capacityT} t` : yoq}
             />
             <Qator
               icon="grid"
               label={t("mob.last.volume")}
-              value={data.truck.volumeM3 != null ? `${data.truck.volumeM3} m³` : "—"}
+              value={data.truck.volumeM3 != null ? `${data.truck.volumeM3} m³` : yoq}
             />
+            {data.truck.carCount != null ? <Qator icon="truck" label={t("tz2.mashinaSoni")} value={String(data.truck.carCount)} /> : null}
             {v ? (
               <Qator icon="truck" label={t("mob.trucks.brand")} value={[v.brand, v.model].filter(Boolean).join(" ") || "—"} />
             ) : null}
@@ -317,7 +334,7 @@ export default function MashinaTafsilot() {
               icon="wallet"
               label={t("mob.post.payType")}
               value={[
-                tolov()[data.price.paymentType] ?? data.price.paymentType,
+                tolovNomi(data.price.paymentType),
                 data.price.advance
                   ? t("mob.load.advance", { sum: money(data.price.advance, data.price.currency) ?? "" })
                   : null,
@@ -337,7 +354,7 @@ export default function MashinaTafsilot() {
           {/* Aloqa e'lon OSTIDA (TZ v3 §13): Qo'ng'iroq · Yozish · Taklif qilish */}
           {!data.isMine ? (
             <View style={{ marginTop: space.md }}>
-              <AloqaTugmalari elon={{ kind: "truck", id: data.id }} egaId={ochiqManba ? null : (data.owner?.id ?? null)} onQongiroq={qongiroq} onTaklif={ochiqManba ? null : taklifga} />
+              <AloqaTugmalari elon={{ kind: "truck", id: data.id }} raqamsiz={raqamsiz} raqamOchiq={!!data.contact} egaId={egaId} onQongiroq={() => void qongiroq()} onTaklif={ochiqManba ? null : taklifga} />
             </View>
           ) : null}
 
@@ -350,7 +367,7 @@ export default function MashinaTafsilot() {
 
           {/* Egasi — Telegram e'lonida «egasi» guruh boti: «Telegram, — — 0»
               degan ma'nosiz karta chiqardi (2026-09-21) */}
-          {data.owner && data.source !== "TELEGRAM" ? (
+          {data.owner && !ochiqManba ? (
             <View style={s.sec}>
               <View style={s.ownerRow}>
                 <View style={s.avatar}>
@@ -375,12 +392,14 @@ export default function MashinaTafsilot() {
 
           {/* Izoh — Telegram e'lonida ko'rsatilmaydi (Bekzod, 2026-09-21: «tg dan
               kelgan datani ko'rsatma»): u yerdagi matn guruhning xom posti */}
-          {data.description && data.source !== "TELEGRAM" ? (
+          {data.description ? (
             <View style={s.sec}>
               <Text style={s.secTitle}>{t("mob.trucks.ownerNote")}</Text>
               <Text style={s.note}>{data.description}</Text>
             </View>
           ) : null}
+
+          {ochiqManba && !data.isMine ? <ManbaQatori tur="truck" id={data.id} onOzgardi={reload} /> : null}
 
           {/* Kontakt */}
           <View style={s.sec}>
@@ -396,12 +415,19 @@ export default function MashinaTafsilot() {
                   <Text style={s.meta}>{t("mob.load.tapToCall")}</Text>
                 </View>
               </Pressable>
+            ) : raqamsiz ? (
+              data.links?.telegram ? null : (
+                <View style={{ gap: 10 }}>
+                  <Text style={s.meta}>{t("tz2.profilIzoh")}</Text>
+                  {raqam.xato ? <Text style={s.err}>{raqam.xato}</Text> : null}
+                  <Button title={t("tz2.tgYozish")} onPress={() => void qongiroq()} loading={raqam.busy} />
+                </View>
+              )
             ) : (
               <View style={{ gap: 10 }}>
                 <Text style={s.secTitle}>{t("mob.trucks.contactLocked")}</Text>
                 {raqam.xato ? <Text style={s.err}>{raqam.xato}</Text> : null}
                 <Button title={raqamYozuvi(raqam)} onPress={() => void raqam.ochish()} loading={raqam.busy} />
-                <MessenjerYopiq raqam={raqam} />
               </View>
             )}
 
@@ -410,20 +436,22 @@ export default function MashinaTafsilot() {
             <ContactLinks links={data.links} />
           </View>
 
+          {data.canInviteOwner ? <InviteOwner kind="truck" id={data.id} /> : null}
+
           {/* Shikoyat — do'kon talabi (2026-09-18, A12) */}
-          {!data.isMine && data.owner ? (
-            <ReportRow onPress={() => setReport(true)} label={t("mob.abuse.listing")} />
+          {!data.isMine ? (
+            <ReportRow onPress={() => !guestBlocked() && setReport(true)} label={t("mob.abuse.listing")} />
           ) : null}
         </View>
       </ScrollView>
 
-      {report && data?.owner ? (
+      {report && data ? (
         <ReportSheet
           open
           onClose={() => setReport(false)}
           target="vehicle"
           targetId={String(id)}
-          blockUserId={data.owner.id}
+          blockUserId={data.owner?.id ?? null}
           onDone={(blocked) => {
             if (blocked) router.back();
           }}
@@ -452,7 +480,7 @@ export default function MashinaTafsilot() {
       {!data.isMine ? (
         <View style={[s.foot, { paddingBottom: insets.bottom + 14 }]}>
           <View style={{ flex: 1 }}>
-            <AloqaTugmalari elon={{ kind: "truck", id: data.id }} ixcham egaId={ochiqManba ? null : (data.owner?.id ?? null)} onQongiroq={qongiroq} onTaklif={ochiqManba ? null : taklifga} />
+            <AloqaTugmalari elon={{ kind: "truck", id: data.id }} ixcham raqamsiz={raqamsiz} raqamOchiq={!!data.contact} egaId={egaId} onQongiroq={() => void qongiroq()} onTaklif={ochiqManba ? null : taklifga} />
           </View>
         </View>
       ) : null}
@@ -522,6 +550,7 @@ const s = themed(() => ({
   heroImg: { width: 86, height: 54 },
   heroInfo: { flex: 1, minWidth: 0, gap: 7 },
   typeChip: {
+    maxWidth: "100%",
     flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start",
     height: 30, paddingHorizontal: 10, borderRadius: radius.control, backgroundColor: color.muted,
   },
@@ -591,10 +620,6 @@ const s = themed(() => ({
   },
 }));
 
-/* FUNKSIYA — til o'zgarganda qayta o'qilsin (yuk sahifasidagi `pay()` bilan bir xil) */
-function tolov(): Record<string, string> {
-  return { CASH: t("mob.load.cash"), TRANSFER: t("mob.load.transfer"), MIXED: t("mob.load.mixed") };
-}
 
 /** «2026-09-25» → «25-sen» — tanlangan tilda */
 function sana(iso: string) {

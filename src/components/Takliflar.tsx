@@ -444,7 +444,13 @@ export function AloqaTugmalari({
   onQongiroq,
   onTaklif,
   ixcham = false,
+  raqamsiz = false,
+  raqamOchiq,
 }: {
+  /** Raqam ochilganmi — «Qo'ng'iroq» faqat shundan keyin (TZ-2 §13) */
+  raqamOchiq: boolean;
+  /** Manbada raqam yo'q — egasiga yoziladi (TZ-2 §11) */
+  raqamsiz?: boolean;
   /** Platformadagi egasi — bo'lmasa (ochiq manba) «Yozish» chiqmaydi */
   egaId?: string | null;
   /** E'londan suhbat — kontakt limiti `/api/chats` da (e'lon bo'yicha) */
@@ -470,13 +476,13 @@ export function AloqaTugmalari({
   }
   const tugma = (key: string, matn: string, bg: string, on: () => void) => (
     <Pressable key={key} onPress={on} disabled={band} style={({ pressed }) => [ixcham ? sa.aloqaIxcham : sa.aloqa, { backgroundColor: bg }, pressed && { opacity: 0.85 }]}>
-      <Text style={sa.aloqaText} numberOfLines={1}>{matn}</Text>
+      <Text style={sa.aloqaText} numberOfLines={2}>{matn}</Text>
     </Pressable>
   );
   return (
-    <View style={[s.row, { gap: 8 }]}>
-      {tugma("tel", `📞 ${t("taklif.qongiroq")}`, color.success, onQongiroq)}
-      {egaId ? tugma("yoz", `💬 ${t("taklif.yozish")}`, color.info, () => void yoz()) : null}
+    <View style={[s.row, { gap: 8, flexGrow: 1 }]}>
+      {tugma("tel", raqamsiz ? `💬 ${t("tz2.tgYozish")}` : `📞 ${t(raqamOchiq ? "taklif.qongiroq" : "kirish.raqamKor")}`, color.success, onQongiroq)}
+      {egaId ? tugma("yoz", `💬 ${t(raqamsiz ? "tz2.chatga" : "taklif.yozish")}`, color.info, () => void yoz()) : null}
       {onTaklif ? tugma("taklif", `🤝 ${t("taklif.yuborish")}`, color.brand, onTaklif) : null}
     </View>
   );
@@ -485,5 +491,5 @@ export function AloqaTugmalari({
 const sa = themed(() => ({
   aloqa: { flex: 1, minHeight: 52, borderRadius: radius.control, alignItems: "center" as const, justifyContent: "center" as const, paddingHorizontal: 6 },
   aloqaIxcham: { flex: 1, minHeight: 46, borderRadius: radius.control, alignItems: "center" as const, justifyContent: "center" as const, paddingHorizontal: 4 },
-  aloqaText: { color: "#fff", fontSize: 14, fontFamily: "Manrope_700Bold" },
+  aloqaText: { color: "#fff", fontSize: 14, textAlign: "center" as const, fontFamily: "Manrope_700Bold" },
 }));

@@ -22,6 +22,9 @@ export type QidiruvParams = {
   vehicleTypeId?: number[];
   weightMin?: number;
   weightMax?: number;
+  /** Yuk nomi va «Faqat gabaritsiz» (TZ-2 §17, §18) */
+  yuk?: string;
+  gabarit?: boolean;
 };
 
 /** `GET /api/saved-search` qatori (`saved-search-server.ts:IlovaQidiruv`) */
@@ -47,6 +50,8 @@ export type FiltrQismi = {
   to: JoyQismi[];
   vehicleTypeIds: number[];
   vehicleNames: string[];
+  yuk: string;
+  gabarit: boolean;
 };
 
 /**
@@ -65,6 +70,8 @@ export function filtrga(r: Pick<SaqlanganQidiruv, "params" | "nomlar">): FiltrQi
     to: joylar(p.toId, r.nomlar.to),
     vehicleTypeIds: [...turlar],
     vehicleNames: turlar.map((_, i) => r.nomlar.tur[i] ?? ""),
+    yuk: p.yuk ?? "",
+    gabarit: !!p.gabarit,
   };
 }
 
@@ -79,6 +86,8 @@ export function qidiruvSorovi(p: QidiruvParams): string {
   if (p.vehicleTypeId?.length) q.set("vehicleTypeId", p.vehicleTypeId.join(","));
   if (p.weightMin != null) q.set("weightMin", String(p.weightMin));
   if (p.weightMax != null) q.set("weightMax", String(p.weightMax));
+  if (p.yuk) q.set("yuk", p.yuk);
+  if (p.gabarit) q.set("gabarit", "1");
   return q.toString();
 }
 
@@ -88,14 +97,17 @@ export function qidiruvSorovi(p: QidiruvParams): string {
  */
 export function paramsKaliti(p: QidiruvParams): string {
   const s = (a?: number[]) => (a?.length ? [...a].sort((x, y) => x - y).join(",") : "");
-  return [s(p.fromId), s(p.toId), s(p.vehicleTypeId), p.weightMin ?? "", p.weightMax ?? ""].join("|");
+  const asos = [s(p.fromId), s(p.toId), s(p.vehicleTypeId), p.weightMin ?? "", p.weightMax ?? ""].join("|");
+  return asos + (p.yuk ? `|y:${p.yuk.trim().toLowerCase()}` : "") + (p.gabarit ? "|g" : "");
 }
 
 /** Ilova filtri → saqlanadigan shart (server `paramsSchema` kutgan ko'rinish) */
-export function filtrdanParams(f: Pick<FiltrQismi, "from" | "to" | "vehicleTypeIds">): QidiruvParams {
+export function filtrdanParams(f: Pick<FiltrQismi, "from" | "to" | "vehicleTypeIds"> & Partial<Pick<FiltrQismi, "yuk" | "gabarit">>): QidiruvParams {
   const p: QidiruvParams = {};
   if (f.from.length) p.fromId = f.from.map((j) => j.id);
   if (f.to.length) p.toId = f.to.map((j) => j.id);
   if (f.vehicleTypeIds.length) p.vehicleTypeId = [...f.vehicleTypeIds];
+  if (f.yuk && f.yuk.trim().length >= 2) p.yuk = f.yuk.trim();
+  if (f.gabarit) p.gabarit = true;
   return p;
 }

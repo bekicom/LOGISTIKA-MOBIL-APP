@@ -61,6 +61,7 @@ export default function MashinaJoylash() {
   const [typeId, setTypeId] = useState<number | null>(null);
   const [capacity, setCapacity] = useState("");
   const [volume, setVolume] = useState("");
+  const [soni, setSoni] = useState("");
 
   const [from, setFrom] = useState<Loc | null>(null);
   const [to, setTo] = useState<Loc | null>(null);
@@ -78,10 +79,13 @@ export default function MashinaJoylash() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const fleet = useApi<{ items: Fleet[] }>("/api/fleet/vehicles");
-  const types = useApi<{ items: VehicleType[] }>(manual ? "/api/vehicle-types" : null, [manual]);
+  const types = useApi<{ items: VehicleType[] }>("/api/vehicle-types");
 
   const chosenType = pick?.vehicleTypeId ?? typeId;
   const chosenCap = pick?.capacityT ?? (capacity ? num(capacity) : null);
+
+  /* Avtovoz nechta mashina oladi (TZ-2 §18, ixtiyoriy) */
+  const avtovoz = types.data?.items.find((x) => x.id === chosenType)?.key === "avtovoz";
 
   const ready =
     step === 1
@@ -113,7 +117,7 @@ export default function MashinaJoylash() {
           takesExtraLoad: extra,
           ...(negotiable ? { isNegotiable: true } : { isNegotiable: false, price: num(price) }),
           currency: "UZS",
-          paymentType: "CASH",
+          ...(avtovoz && num(soni) > 0 ? { carCount: Math.round(num(soni)) } : {}),
           ...(desc.trim() ? { description: desc.trim() } : {}),
         },
       });
@@ -263,6 +267,18 @@ export default function MashinaJoylash() {
               <Pick label={t("mob.loads.to")} value={to?.name ?? null} onPress={() => setPicking("to")} />
             </View>
 
+            {avtovoz ? (
+              <View style={s.card}>
+                <Field
+                  label={t("tz2.mashinaSoni")}
+                  hint={t("mob.common.optional")}
+                  value={soni}
+                  onChangeText={(v) => setSoni(v.replace(/\D/g, "").slice(0, 2))}
+                  keyboardType="number-pad"
+                  placeholder={t("parkTur.masalan", { v: "8" })}
+                />
+              </View>
+            ) : null}
             <View style={s.card}>
               <ListRow
                 title={t("mob.trucks.freeNow")}

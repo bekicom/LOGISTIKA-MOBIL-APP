@@ -46,8 +46,9 @@ import { KUZOV_TURLARI, TEXNIKA_TURI_TOIFASI } from "@/lib/bozor-katalog";
 import { RaqamTugma } from "@/components/Raqam";
 
 /** Kuzov / texnika turi: ro'yxat kaliti bo'lsa tarjima, eski erkin matn bo'lsa o'zi */
-const kuzovNomi = (v: string) =>
-  Object.values(KUZOV_TURLARI).some((r) => r.includes(v)) ? t(`saleCatalog.body.${v}`) : v;
+const tanishKuzov = (v: string) => Object.values(KUZOV_TURLARI).some((r) => r.includes(v));
+const kuzovNomi = (v: string, turlar?: { key: string; name: string }[]) =>
+  tanishKuzov(v) ? t(`saleCatalog.body.${v}`) : (turlar?.find((x) => x.key === v)?.name ?? v);
 
 type Fleet = {
   trips: number;
@@ -138,6 +139,9 @@ export default function EelonTafsilot() {
     id ? `/api/market/${id}` : null,
     [id],
   );
+  /* Admin qo'shgan yangi kuzov turi — nomi serverda (TZ-2 §18); tanishi lug'atda */
+  const kuzov = data?.sale.trailer?.bodyType ?? data?.sale.specs?.find((x) => x.key === "bodyType")?.value;
+  const vtlar = useApi<{ items: { key: string; name: string }[] }>(kuzov && !tanishKuzov(kuzov) ? "/api/vehicle-types" : null);
 
   const [shot, setShot] = useState(0);
   /* Butun ekrandagi rasm — `null` yopiq */
@@ -442,7 +446,7 @@ export default function EelonTafsilot() {
                       : x.key === "capacityT"
                         ? `${x.value} t`
                         : x.key === "bodyType"
-                          ? kuzovNomi(x.value)
+                          ? kuzovNomi(x.value, vtlar.data?.items)
                           : x.value
                   }
                   last={i === sale.specs.length - 1}
@@ -460,7 +464,7 @@ export default function EelonTafsilot() {
                 {sale.trailer.model ? <Row label={t("bozorShablon.trailerModel")} value={sale.trailer.model} /> : null}
                 {sale.trailer.year != null ? <Row label={t("bozorShablon.trailerYear")} value={String(sale.trailer.year)} /> : null}
                 {sale.trailer.bodyType ? (
-                  <Row label={t("bozorShablon.trailerBody")} value={kuzovNomi(sale.trailer.bodyType)} />
+                  <Row label={t("bozorShablon.trailerBody")} value={kuzovNomi(sale.trailer.bodyType, vtlar.data?.items)} />
                 ) : null}
                 {sale.trailer.axles ? <Row label={t("bozorShablon.trailerAxles")} value={sale.trailer.axles} /> : null}
                 {sale.trailer.capacityT != null ? (

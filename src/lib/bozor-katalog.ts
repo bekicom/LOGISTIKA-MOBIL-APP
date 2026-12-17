@@ -60,8 +60,8 @@ export function toifaJihozlari(toifa: string | null | undefined): readonly Jihoz
  */
 export const KUZOV_TURLARI: Record<SaleToifa, readonly string[]> = {
   FURA: [],
-  TRUCK: ["tent", "bort", "samosval", "furgon", "ref", "izoterm", "tsisterna", "manipulyator", "evakuator"],
-  TRAILER: ["tent", "ref", "izoterm", "bort", "tral", "konteynerovoz", "tsisterna", "samosval", "lesovoz", "avtovoz"],
+  TRUCK: ["tent", "bort", "samosval", "furgon", "ref", "izoterm", "tsisterna", "avtovoz", "skotovoz", "manipulyator", "evakuator"],
+  TRAILER: ["tent", "ref", "izoterm", "bort", "tral", "konteynerovoz", "tsisterna", "samosval", "lesovoz", "avtovoz", "skotovoz"],
   MINIBUS: ["yolovchi", "yukYolovchi", "furgon"],
   BUS: ["shahar", "shaharlararo", "turistik", "maktab"],
   SPECIAL: [
@@ -81,6 +81,9 @@ export const KUZOV_TURLARI: Record<SaleToifa, readonly string[]> = {
   CAR: ["sedan", "xetchbek", "universal", "krossover", "jip", "miniven", "pikap"],
   OTHER: [],
 };
+
+/** Kuzov ro'yxati admin ma'lumotnomasidagi yangi turlar bilan to'ladigan toifalar (TZ-2 §18) */
+export const YANGI_KUZOV_TOIFALARI: readonly SaleToifa[] = ["TRUCK", "TRAILER"];
 
 /** Maxsus texnikada «kuzov» o'rniga «texnika turi» deb yoziladi */
 export const TEXNIKA_TURI_TOIFASI: SaleToifa = "SPECIAL";

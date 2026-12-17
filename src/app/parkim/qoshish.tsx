@@ -33,7 +33,9 @@ import { tariffBlocked } from "@/lib/features";
 import {
   KATEGORIYALAR,
   MARKALAR,
-  TIRKAMA_VT,
+  kategoriyaTurlari,
+  tirkamaVt,
+  yangiTurlar,
   kategoriyaInfo,
   markaQidir,
   maydonKorinadi,
@@ -71,9 +73,9 @@ export default function TransportQoshish() {
   const vtlar = types.data?.items ?? [];
   /* Tirkamada tur tirkama turidan; boshqalarida — kategoriyaning turlaridan */
   const turKey =
-    info?.key === "tirkama" ? (xus.tirkamaTuri ? TIRKAMA_VT[xus.tirkamaTuri as keyof typeof TIRKAMA_VT] : null) : typeKey;
+    info?.key === "tirkama" ? (xus.tirkamaTuri ? tirkamaVt(xus.tirkamaTuri) : null) : typeKey;
   const tur = vtlar.find((v) => v.key === turKey) ?? null;
-  const katTurlari = info ? vtlar.filter((v) => info.turlar.includes(v.key)) : [];
+  const katTurlari = info ? kategoriyaTurlari(info, vtlar) : [];
   const modellar = kat ? (MARKALAR[kat].find((m) => m.nom === brand)?.modellar ?? []) : [];
   /* Raqam va marka bo'sh bo'lsa tugma JIM turmaydi — bosilganda xato
      maydon yonida o'zbekcha chiqadi (TZ 28-okt §56: «Markani tanlang») */
@@ -302,9 +304,10 @@ export default function TransportQoshish() {
                   <View key={m.k}>
                     <Text style={s.label}>{t(`parkTur.f_${m.k}`)}</Text>
                     <View style={s.chips}>
-                      {m.variant.map((v) =>
-                        chip(v, t(`parkTur.v_${v}`), xus[m.k] === v, () => setXus((p) => ({ ...p, [m.k]: p[m.k] === v ? "" : v }))),
-                      )}
+                      {[
+                        ...m.variant.map((v) => [v, t(`parkTur.v_${v}`)]),
+                        ...(m.k === "tirkamaTuri" ? yangiTurlar(vtlar).map((x) => [x.key, x.name]) : []),
+                      ].map(([v, nom]) => chip(v, nom, xus[m.k] === v, () => setXus((p) => ({ ...p, [m.k]: p[m.k] === v ? "" : v }))))}
                     </View>
                   </View>
                 ) : (

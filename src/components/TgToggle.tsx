@@ -1,33 +1,19 @@
 /**
- * Lenta manbasi: 👤 ◯━ ✈ — odamlar joylagani / Telegram bilan birga.
- *
- * Bekzod: «yuklar bo'limiga kichik galochka qo'y — o'chirsa odamlar
- * joylagan yuklarni ko'rsatadi, bu webda ham bor». Birinchi variant
- * belgi-katakcha edi; ko'rib: «galochka emas, radioli qil» — raqobatchi
- * ilovadagidek KALIT, ikki tomonida ma'nosi bilan:
- *
- *   · chapda 👤 — kalit shu tomonda bo'lsa, faqat odamlar o'zi joylagan
- *     e'lonlar (server: `tg=0` → `source: USER`);
- *   · o'ngda ✈ — Telegram guruhlaridan yig'ilganlar ham (sukut, web'dagi
- *     «+ Telegram» yoqiq holati).
- *
- * Faol tomon belgisi rangli, ikkinchisi xira — kalit qayerda turganini
- * o'qimasdan ham ko'rish mumkin.
+ * «Ochiq manbalardan» — lentada ochiq manbalardan yig'ilgan e'lonlar ham
+ * ko'rinsinmi (webdagi bilan bir xil, TZ-2 §12: tarmoq nomi aytilmaydi).
+ * O'chirilsa faqat odamlar o'zi joylagan e'lonlar (`tg=0`).
  *
  * RN'ning o'z `Switch` i ishlatilmadi: iOS'da u 51×31 va 34 px lik filtr
- * qatoriga sig'maydi, Android'da esa boshqacha ko'rinadi. Bu yerda ikki
- * platformada bir xil, ixcham kalit.
+ * qatoriga sig'maydi, Android'da esa boshqacha ko'rinadi.
  */
 import { useEffect, useState } from "react";
 import { Animated, Pressable, View } from "react-native";
-import { Icon } from "@/components/Icon";
+import { Text } from "@/components/Text";
 import { useTgLenta } from "@/lib/tg-lenta";
 import { SPRING, useReduceMotion } from "@/lib/motion";
 import { color, radius, themed } from "@/lib/theme";
 import { t } from "@/lib/i18n";
 
-/* Telegram ko'kining to'qroq tusi: asl `#2AABEE` oq ustida 2.6:1 edi */
-const TG = "#1273B8";
 const YO_L = 38 - 18 - 4; // yo'lak kengligi − tugmacha − ikki chekka
 
 export function TgToggle() {
@@ -48,12 +34,11 @@ export function TgToggle() {
       onPress={() => set(!on)}
       accessibilityRole="switch"
       accessibilityState={{ checked: on }}
-      accessibilityLabel={t("mob.feed.tgHint")}
+      accessibilityLabel={t("tz2.manbaHint")}
       hitSlop={4}
       style={({ pressed }) => [s.pill, pressed && { opacity: 0.8 }]}
     >
-      <Icon name="user" size={16} stroke={on ? color.faintText : color.brand} />
-      <View style={[s.track, { backgroundColor: on ? TG : color.border }]}>
+      <View style={[s.track, { backgroundColor: on ? color.brand : color.border }]}>
         <Animated.View
           style={[
             s.knob,
@@ -61,7 +46,7 @@ export function TgToggle() {
           ]}
         />
       </View>
-      <Icon name="send" size={15} stroke={on ? TG : color.faintText} />
+      <Text style={[s.yozuv, on && { color: color.foreground }]}>{t("tz2.manbalardan")}</Text>
     </Pressable>
   );
 }
@@ -78,6 +63,7 @@ const s = themed(() => ({
     borderWidth: 1,
     borderColor: color.border,
   },
+  yozuv: { fontSize: 13, fontWeight: "600", color: color.mutedForeground },
   track: { width: 38, height: 22, borderRadius: 11, padding: 2, justifyContent: "center" },
   knob: {
     width: 18,

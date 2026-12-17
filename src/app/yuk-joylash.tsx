@@ -26,19 +26,13 @@ import { MatndanToldirish } from "@/components/MatndanToldirish";
 import { NarxMaslahat } from "@/components/NarxMaslahat";
 import { tariffBlocked } from "@/lib/features";
 import { YUK_NOMLARI } from "@/lib/yuk-nomlari";
+import { YukNomiMaydon } from "@/components/YukNomi";
 
 type VehicleType = { id: number; key: string; name: string };
 
 const CURRENCIES = ["UZS", "USD", "KZT", "RUB"];
-/* FUNKSIYA, o'zgarmas emas: modul yuklanganda til hali
-   o'qilmagan bo'ladi va matn o'zbekchada qotib qolardi. */
-function pay(): { key: string; label: string }[] {
-  return [
-  { key: "CASH", label: t("mob.load.cash") },
-  { key: "TRANSFER", label: t("mob.load.transfer") },
-  { key: "MIXED", label: t("mob.load.mixed") },
-];
-}
+/** `furam/src/lib/validation.ts:TOLOV_TURLARI` bilan bir xil */
+const TOLOV_TURLARI = ["CASH", "TRANSFER", "CARD", "NDS", "MIXED"] as const;
 
 /** Qo'shimcha turlar chegarasi — serverdagi `altVehicleTypeIds.max(3)` bilan bir xil */
 const MAX_ALT = 3;
@@ -61,7 +55,12 @@ export default function YukJoylash() {
   const [currency, setCurrency] = useState("UZS");
   const [negotiable, setNegotiable] = useState(false);
   const [advance, setAdvance] = useState("");
-  const [payment, setPayment] = useState("CASH");
+  const [payment, setPayment] = useState<string | null>(null);
+  const [gabarit, setGabarit] = useState(false);
+  const [uzunlik, setUzunlik] = useState("");
+  const [eni, setEni] = useState("");
+  const [balandlik, setBalandlik] = useState("");
+  const [soni, setSoni] = useState("");
   const [desc, setDesc] = useState("");
 
   const [busy, setBusy] = useState(false);
@@ -73,6 +72,10 @@ export default function YukJoylash() {
 
   const typeOf = (id: number | null) => types.data?.items.find((t) => t.id === id) ?? null;
   const num = (v: string) => Number(v.replace(/\s/g, "").replace(",", "."));
+
+  const turKaliti = typeOf(typeId)?.key;
+  /* Avtovozda — nechta mashina, skotovozda — nechta bosh (TZ-2 §18, ixtiyoriy) */
+  const sanoq = turKaliti === "avtovoz" ? "carCount" : turKaliti === "skotovoz" ? "headCount" : null;
 
   const ready =
     step === 1 ? !!from && !!to :
@@ -111,6 +114,11 @@ export default function YukJoylash() {
           currency,
           ...(advance ? { advance: num(advance) } : {}),
           paymentType: payment,
+          isOversize: gabarit,
+          ...(gabarit && num(uzunlik) > 0 ? { lengthM: num(uzunlik) } : {}),
+          ...(gabarit && num(eni) > 0 ? { widthM: num(eni) } : {}),
+          ...(gabarit && num(balandlik) > 0 ? { heightM: num(balandlik) } : {}),
+          ...(sanoq && num(soni) > 0 ? { [sanoq]: Math.round(num(soni)) } : {}),
           ...(desc.trim() ? { description: desc.trim() } : {}),
         },
       });
@@ -192,18 +200,14 @@ export default function YukJoylash() {
             <Text style={s.title}>{t("mob.post.whatCargo")}</Text>
             <View style={{ gap: space.lg, marginTop: space.xxl }}>
               <View>
-                <Field label={t("mob.post2.cargoName")} placeholder={t("mob.post2.cargoPh")} value={title} onChangeText={setTitle} autoFocus />
-                {/* Yuk nomi ro'yxatdan (TZ 28-okt §43): bosilsa yoziladi, yo'g'i qo'lda */}
-                <View style={s.nomlar}>
-                  {YUK_NOMLARI.map((k) => t(`yukNomi.${k}`))
-                    .filter((n) => n !== title && (!title.trim() || n.toLowerCase().includes(title.trim().toLowerCase())))
-                    .slice(0, 10)
-                    .map((n) => (
-                      <Pressable key={n} style={s.nom} onPress={() => setTitle(n)} accessibilityRole="button">
-                        <Text style={s.nomText}>{n}</Text>
-                      </Pressable>
-                    ))}
-                </View>
+                {/* Ma'lumotnomadan takliflar — lotin, kirill, ruscha bir xil (TZ-2 §17) */}
+                <YukNomiMaydon
+                  label={t("mob.post2.cargoName")}
+                  placeholder={t("mob.post2.cargoPh")}
+                  value={title}
+                  onChange={setTitle}
+                  boshda={YUK_NOMLARI.slice(0, 10).map((k) => t(`yukNomi.${k}`))}
+                />
                 <Text style={s.hint}>{t("mob.post.nameHint")}</Text>
               </View>
 
@@ -235,6 +239,24 @@ export default function YukJoylash() {
                 on={extra}
                 onPress={() => setExtra((v) => !v)}
               />
+
+              {/* Gabaritsiz yuk va o'lchamlari (TZ-2 §18) */}
+              <Toggle title={t("tz2.gabaritsizYuk")} note={t("tz2.olchamlar")} on={gabarit} onPress={() => setGabarit((v) => !v)} />
+              {gabarit ? (
+                <View style={{ flexDirection: "row", gap: 8 }}>
+                  {(
+                    [
+                      ["uzunlik", uzunlik, setUzunlik, "15"],
+                      ["eni", eni, setEni, "3.2"],
+                      ["balandlik", balandlik, setBalandlik, "3.5"],
+                    ] as const
+                  ).map(([k, v, set, ph]) => (
+                    <View key={k} style={{ flex: 1 }}>
+                      <Field label={t(`tz2.${k}`)} placeholder={ph} keyboardType="numeric" value={v} onChangeText={set} />
+                    </View>
+                  ))}
+                </View>
+              ) : null}
             </View>
           </>
         ) : null}
@@ -253,6 +275,19 @@ export default function YukJoylash() {
                 setAlts((a) => a.filter((x) => x !== it.id));
               }}
             />
+
+            {sanoq ? (
+              <View style={{ marginTop: space.lg }}>
+                <Field
+                  label={t(sanoq === "carCount" ? "tz2.mashinaSoni" : "tz2.boshSoni")}
+                  hint={t("mob.common.optional")}
+                  placeholder={t("parkTur.masalan", { v: sanoq === "carCount" ? "8" : "40" })}
+                  keyboardType="numeric"
+                  value={soni}
+                  onChangeText={(v) => setSoni(v.replace(/\D/g, "").slice(0, sanoq === "carCount" ? 2 : 4))}
+                />
+              </View>
+            ) : null}
 
             {typeId != null ? (
               <>
@@ -353,10 +388,11 @@ export default function YukJoylash() {
             </View>
 
             <Text style={[s.label, { marginTop: space.xl }]}>{t("mob.post.payType")}</Text>
-            <View style={s.segment}>
-              {pay().map((p) => (
-                <Pressable key={p.key} style={[s.seg, payment === p.key && s.segOn]} onPress={() => setPayment(p.key)}>
-                  <Text style={[s.segText, payment === p.key && s.segTextOn]}>{p.label}</Text>
+            {/* Tanlanmasa bo'sh qoladi — «Ko'rsatilmagan» (TZ-2 §7). Qayta bosilsa bekor bo'ladi */}
+            <View style={s.chipWrap}>
+              {TOLOV_TURLARI.map((k) => (
+                <Pressable key={k} style={[s.altChip, payment === k && s.altChipOn]} onPress={() => setPayment((p) => (p === k ? null : k))} accessibilityRole="button" accessibilityState={{ selected: payment === k }}>
+                  <Text style={[s.altText, payment === k && s.altTextOn]}>{t(`tz2.tolov.${k}`)}</Text>
                 </Pressable>
               ))}
             </View>
@@ -427,7 +463,7 @@ export default function YukJoylash() {
                   negotiable
                     ? t("mob.loads.negotiable")
                     : `${new Intl.NumberFormat("ru-RU").format(num(price))} ${currency}`
-                } · ${pay().find((p) => p.key === payment)?.label}`}
+                } · ${payment ? t(`tz2.tolov.${payment}`) : t("tz2.tolovYoq")}`}
                 onEdit={() => setStep(4)}
                 last
               />

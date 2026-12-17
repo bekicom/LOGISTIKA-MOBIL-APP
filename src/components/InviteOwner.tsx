@@ -25,7 +25,7 @@ import { guestBlocked } from "@/lib/guest-gate";
 import { color, radius, space, themed } from "@/lib/theme";
 import { t } from "@/lib/i18n";
 
-export function InviteOwner({ loadId }: { loadId: string }) {
+export function InviteOwner({ id, kind = "load" }: { id: string; kind?: "load" | "truck" }) {
   const [busy, setBusy] = useState(false);
   /* ⚠️ «Yuborildi» ALOHIDA belgi bilan (2026-09-11).
      Avval server javobidagi `remaining` («bugun yana N ta») shu
@@ -41,7 +41,7 @@ export function InviteOwner({ loadId }: { loadId: string }) {
     setBusy(true);
     setErr(null);
     try {
-      await api<{ ok: true }>(`/api/loads/${loadId}/invite-owner`, {
+      await api<{ ok: true }>(`/api/${kind}s/${id}/invite-owner`, {
         method: "POST",
       });
       setSent(true);

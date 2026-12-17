@@ -11,6 +11,8 @@ import { color, font, radius, shadow, space, themed } from "@/lib/theme";
 import { t, tOr } from "@/lib/i18n";
 import { saqlashniAlmashtir, useSaqlangan, type SaqlashTuri } from "@/lib/saqlangan";
 import { guestBlocked } from "@/lib/guest-gate";
+import { MeningElonim } from "@/components/OchiqManba";
+import { ShikoyatBelgi } from "@/components/ReportSheet";
 
 /* ─────────────────────────────────────────────── umumiy bo'laklar */
 
@@ -67,7 +69,7 @@ export function Chip({ text, tone = "muted" }: { text: string; tone?: "muted" | 
   }[tone];
   return (
     <View style={[s.chip, { backgroundColor: bg }]}>
-      <Text style={[s.chipText, { color: fg }]}>{text}</Text>
+      <Text style={[s.chipText, { color: fg }]} numberOfLines={1}>{text}</Text>
     </View>
   );
 }
@@ -125,6 +127,19 @@ export type Listing = {
    * g'ashlik keltirardi.
    */
   source?: string | null;
+  /** Ochiq manbadan olingan (TZ-2 §12). Tarmoq va guruh nomi server javobida yo'q */
+  ochiqManba?: boolean;
+  /** Kontakt turi: telefon yoki egasining shaxsiy chati (TZ-2 §11) */
+  aloqa?: "tel" | "profil" | null;
+  /** To'lov turi; `null` — «Ko'rsatilmagan», berilmagan bo'lsa chizilmaydi */
+  payment?: string | null;
+  noDate?: boolean;
+  isOversize?: boolean;
+  carCount?: number | null;
+  headCount?: number | null;
+  /** Yuk nomi qidiruvida mos kelgan so'z — ajratib ko'rsatiladi (TZ-2 §17) */
+  mos?: string | null;
+  isMine?: boolean;
   hasPhone?: boolean;
   /** Necha marta ko'rilgan — kartada 👁 (2026-09-21, web kartochkasida ham bor) */
   views?: number | null;
@@ -132,16 +147,50 @@ export type Listing = {
   saved?: boolean;
 };
 
-/**
- * «Havola» belgisi — raqamsiz Telegram e'lonida.
- *
- * ⚠️ MAVJUD QATORDA chiziladi, yangi o'ramsiz: o'rovchi `View`
- * belgi chizilmaganda ham joy egallardi (shu loyihada ilgari
- * topilgan xato). Shuning uchun bu funksiya `null` qaytaradi.
- */
-function LinkOnly({ item }: { item: Listing }) {
-  if (item.source !== "TELEGRAM" || item.hasPhone !== false) return null;
-  return <Chip text={t("mob.listing.linkOnly")} />;
+/** To'lov turi nomi — notanish kalit chizilmaydi */
+const TOLOV = ["CASH", "TRANSFER", "MIXED", "CARD", "NDS"];
+export const tolovNomi = (k: string | null | undefined): string => (k && TOLOV.includes(k) ? t(`tz2.tolov.${k}`) : t("tz2.korsatilmagan"));
+
+/** Narx yo'q: odam «kelishiladi» degan bo'lsa — shu, aytilmagan bo'lsa — «ko'rsatilmagan» (TZ-2 §7) */
+const narxsiz = (item: Listing) => (item.isNegotiable === false ? t("tz2.narxYoq") : t("mob.loads.negotiable"));
+
+/** Matndagi belgilar: to'lov, gabaritsiz, mashina va bosh soni */
+function Xususiyatlar({ item }: { item: Listing }) {
+  return (
+    <>
+      {item.weightT == null && item.ochiqManba ? <Chip text={t("tz2.vaznYoq")} /> : null}
+      {item.isOversize ? <Chip text={t("tz2.gabaritsiz")} tone="warning" /> : null}
+      {item.carCount != null ? <Chip text={t("tz2.nMashina", { n: item.carCount })} /> : null}
+      {item.headCount != null ? <Chip text={t("tz2.nBosh", { n: item.headCount })} /> : null}
+      {item.payment === undefined ? null : <Chip text={item.payment ? tolovNomi(item.payment) : t("tz2.tolovYoq")} />}
+    </>
+  );
+}
+
+/** Ochiq manba qatori: belgi · kontakt turi · «Bu mening e'lonim» (TZ-2 §8, §11, §12) */
+function ManbaBelgi({ tur, item }: { tur: "load" | "truck"; item: Listing }) {
+  if (!item.ochiqManba) return null;
+  return (
+    <View style={s.manba}>
+      <Chip text={t("tz2.manba")} />
+      {item.aloqa ? <Chip text={item.aloqa === "tel" ? `📞 ${t("tz2.telefon")}` : `💬 ${t("tz2.yozish")}`} /> : null}
+      <View style={{ flex: 1 }} />
+      <MeningElonim tur={tur} id={item.id} />
+    </View>
+  );
+}
+
+/** Nomdagi topilgan so'z ajratiladi */
+function Nom({ matn, mos }: { matn: string; mos?: string | null }) {
+  const i = mos ? matn.toLowerCase().indexOf(mos.toLowerCase()) : -1;
+  if (!mos || i < 0) return <>{matn}</>;
+  return (
+    <>
+      {matn.slice(0, i)}
+      <Text style={s.mos}>{matn.slice(i, i + mos.length)}</Text>
+      {matn.slice(i + mos.length)}
+    </>
+  );
 }
 
 /**
@@ -162,9 +211,9 @@ function LinkOnly({ item }: { item: Listing }) {
  * ⚠️ Ildizi serverda — Telegram xabaridan nom ajratish. Bu yerda faqat
  * ko'rsatish to'sig'i.
  */
-export function elonNomi(title: string | null | undefined, telegram: boolean): string | null {
+export function elonNomi(title: string | null | undefined, ochiqManba: boolean): string | null {
   if (!title) return null;
-  if (telegram && /https?:|t\.me\//i.test(title)) return null;
+  if (ochiqManba && /https?:|t\.me\//i.test(title)) return null;
   return title;
 }
 
@@ -269,7 +318,7 @@ export function ListingCard({
   const enter = useFadeUp(index != null ? stagger(index) : 0, reduce || index == null);
   const price = money(item.price, item.currency, item.isNegotiable);
   const yangi = !!item.createdAt && Date.now() - new Date(item.createdAt).getTime() < YANGI_MS;
-  const nom = elonNomi(item.title, item.source === "TELEGRAM");
+  const nom = elonNomi(item.title, !!item.ochiqManba);
 
   return (
     /* Bosishda KICHRAYADI (`motion.ts`): kartochka katta, shuning
@@ -295,7 +344,7 @@ export function ListingCard({
                 {price}
               </Text>
             ) : (
-              <Text style={s.lNego}>{t("mob.loads.negotiable")}</Text>
+              <Text style={s.lNego}>{narxsiz(item)}</Text>
             )}
             {/* Kerakli mashina turi — web'dagi brendli rasm, KATTA
                 (Bekzod: «mashinalar rasmini kattaroq qilib ko'rsat») */}
@@ -313,7 +362,7 @@ export function ListingCard({
           <View style={s.lCargo}>
             <Icon name="package" size={15} stroke={color.mutedForeground} />
             <Text style={s.lCargoText} numberOfLines={2}>
-              {nom}
+              <Nom matn={nom} mos={item.mos} />
             </Text>
           </View>
         ) : null}
@@ -323,11 +372,14 @@ export function ListingCard({
             {item.weightT != null ? <Chip text={`${item.weightT} t`} /> : null}
             {item.vehicleType ? <Chip text={item.vehicleType} /> : null}
             {item.isReadyNow ? <Chip text={t("mob.loads.readyNow")} tone="success" /> : null}
-            <LinkOnly item={item} />
+            {item.noDate ? <Chip text={t("tz2.sanaYoq")} /> : null}
+            <Xususiyatlar item={item} />
           </View>
           <Korishlar n={item.views} />
+          {item.isMine ? null : <ShikoyatBelgi target="load" id={item.id} />}
           <SaqlashBelgi tur="load" id={item.id} boshida={item.saved} />
         </View>
+        <ManbaBelgi tur="load" item={item} />
       </Tap>
     </Animated.View>
   );
@@ -403,12 +455,12 @@ export type TruckItem = Listing & {
   statusKey?: string | null;
   statusLabel?: string | null;
   isExtra?: boolean;
-  source?: "USER" | "TELEGRAM";
+  /** Bo'sh mashina, manzili aytilmagan — «Istalgan yo'nalish» (TZ-2 §16) */
+  anyDirection?: boolean;
   /** Parkdagi mashinadan — bo'lishi shart emas */
   photo?: string | null;
   vehicleId?: string | null;
   brandModel?: string | null;
-  isMine?: boolean;
 };
 
 /**
@@ -435,7 +487,6 @@ export function TruckCard({
   const reduce = useReduceMotion();
   const enter = useFadeUp(index != null ? stagger(index) : 0, reduce || index == null);
   const price = money(item.price, item.currency, item.isNegotiable);
-  const tg = item.source === "TELEGRAM";
   const turi = item.vehicleType ?? item.vehicleTypeName ?? null;
   /* SARLAVHA: sig'im, bo'lmasa tur — lekin «Boshqa» EMAS (2026-09-21).
      Telegram mashinalarining ko'pida na tonna, na tur yozilgan va
@@ -461,14 +512,12 @@ export function TruckCard({
           <Chip text={t("mob.listing.mine")} tone="info" />
         ) : item.isTop ? (
           <Chip text="TOP" tone="brand" />
-        ) : tg ? (
-          <Chip text="TELEGRAM" />
-        ) : (
+        ) : item.ochiqManba ? null : (
           <Chip text={t("mob.listing.new")} tone="success" />
         )}
-        <LinkOnly item={item} />
         <View style={{ flex: 1 }} />
         <Korishlar n={item.views} />
+        {item.isMine ? null : <ShikoyatBelgi target="vehicle" id={item.id} />}
         <SaqlashBelgi tur="truck" id={item.id} boshida={item.saved} />
       </View>
 
@@ -501,7 +550,7 @@ export function TruckCard({
           {/* IKKI QATORGACHA (2026-09-20, 320 px): «Toshkent (poytaxt)
               → Samarqand» tor ekranda bitta qatorga sig'masdi */}
           <Text style={[s.tRoute, !sarlavha && s.tRouteBosh]} numberOfLines={2}>
-            {item.from} → {item.to}
+            {item.from} → {item.anyDirection ? t("tz2.istalgan") : item.to}
           </Text>
           <Text style={s.tSub} numberOfLines={1}>
             {[item.brandModel, item.weightT != null ? turi : null].filter(Boolean).join(" · ")}
@@ -516,10 +565,12 @@ export function TruckCard({
           <Chip text={t("mob.trucks.freeFrom", { d: item.statusLabel })} />
         ) : null}
         {item.isExtra ? <Chip text={t("mob.trucks.takesExtra")} /> : null}
+        <Xususiyatlar item={item} />
       </View>
+      <ManbaBelgi tur="truck" item={item} />
 
       <View style={s.cardFoot}>
-        {price ? <Text style={s.price}>{price}</Text> : <Text style={s.lNego}>{t("mob.trucks.noPrice")}</Text>}
+        {price ? <Text style={s.price}>{price}</Text> : <Text style={s.lNego}>{narxsiz(item)}</Text>}
         {item.createdAt ? <Text style={s.meta}>{ago(item.createdAt)}</Text> : null}
       </View>
           </Tap>
@@ -626,6 +677,8 @@ export function TripCard({
 }
 
 const s = themed(() => ({
+  manba: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6, marginTop: 10, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.border },
+  mos: { backgroundColor: color.brandSoft, color: color.brandText, fontWeight: "800" },
   card: {
     backgroundColor: color.card,
     borderRadius: radius.card,
@@ -716,7 +769,7 @@ const s = themed(() => ({
   cargo: { fontSize: 14, color: color.icon, marginTop: 10 },
 
   chips: { flexDirection: "row", gap: 6, marginTop: 11, flexWrap: "wrap" },
-  chip: { height: 26, paddingHorizontal: 10, borderRadius: radius.control, alignItems: "center", justifyContent: "center" },
+  chip: { height: 26, maxWidth: "100%", paddingHorizontal: 10, borderRadius: radius.control, alignItems: "center", justifyContent: "center" },
   chipText: { fontSize: 12, fontWeight: "500" },
 
   cardFoot: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 13 },

@@ -1,10 +1,13 @@
 /**
  * KIRISH — ilovadagi yagona oqim (TZ-1 §10, §12).
  *
- * `/kirish` va `/royxat` shu komponentning o'zi: telefon → kod → ichkarida;
- * raqam yangi bo'lsa shu yerda rol tanlanadi. Parol, Google, Apple va
- * Telegram — qo'shimcha yo'llar. Webdagi `components/auth/kirish.tsx` bilan
- * bir xil.
+ * `/kirish` va `/royxat` shu komponentning o'zi. Webdagi
+ * `components/auth/kirish.tsx` bilan bir xil.
+ *
+ * KIRISHDA BIRINCHI «LOGIN + PAROL» (mijoz so'rovi, 2026-12-18): bitta
+ * katakka telefon, FURAM ID yoki Gmail. Ostida «SMS kod bilan» — telefon →
+ * kod → ichkarida, raqam yangi bo'lsa shu yerda rol tanlanadi. `/royxat`
+ * kod bilan boshlanadi. Google, Apple va Telegram — ikkala bosqichda ham.
  */
 import { useEffect, useState } from "react";
 import { Alert, Pressable, View } from "react-native";
@@ -15,7 +18,6 @@ import { Icon } from "@/components/Icon";
 import { KodOynasi } from "@/components/KodOynasi";
 import { RolePicker, RolTanlangan } from "@/components/RolePicker";
 import { SocialButtons } from "@/components/SocialButtons";
-import { TelefonMaydon, type Telefon } from "@/components/TelefonMaydon";
 import { TelegramKirish, telegramKutilyapti, useTelegramTayyor, type TgJavob } from "@/components/TelegramKirish";
 import { Text } from "@/components/Text";
 import { Button, Field } from "@/components/ui";
@@ -39,7 +41,9 @@ export function KirishOqimi({ maqsad, rol }: { maqsad: "login" | "royxat"; rol?:
   const router = useRouter();
   const { signIn } = useAuth();
   const telegram = useTelegramTayyor();
-  const [qadam, setQadam] = useState<"kod" | "parol" | "telegram">("kod");
+  /* Yangi odamda parol yo'q — ro'yxat kod bilan boshlanadi */
+  const boshQadam = maqsad === "royxat" ? "kod" : "parol";
+  const [qadam, setQadam] = useState<"kod" | "parol" | "telegram">(boshQadam);
   const [bosqich, setBosqich] = useState<"telefon" | "kod">("telefon");
   const [yangi, setYangiHolat] = useState<Tasdiq | null>(null);
   const [xato, setXato] = useState<string | null>(null);
@@ -58,8 +62,10 @@ export function KirishOqimi({ maqsad, rol }: { maqsad: "login" | "royxat"; rol?:
       const s = JSON.parse((await kvGet(YANGI).catch(() => null)) ?? "null") as { m: Tasdiq; at: number } | null;
       if (s && Date.now() - s.at < YANGI_MS) setYangiHolat(s.m);
       else if (await telegramKutilyapti()) setQadam("telegram");
+      /* Kod yuborilgan-u, ilova qayta ochilgan — kod oynasiga qaytiladi */
+      else if (await kvGet(`furam.kod.${raqamKutilyapti() ? "reveal" : maqsad}`).catch(() => null)) setQadam("kod");
     })().catch(() => null);
-  }, []);
+  }, [maqsad]);
 
   async function kirdi(j: Sessiya): Promise<string | null> {
     if (!j.token) return t("mob.signUp.noSession");
@@ -77,7 +83,7 @@ export function KirishOqimi({ maqsad, rol }: { maqsad: "login" | "royxat"; rol?:
   function orqaga() {
     setXato(null);
     if (yangi) return setYangi(null);
-    if (qadam !== "kod") return setQadam("kod");
+    if (qadam !== boshQadam) return setQadam(boshQadam);
     kutBekor();
     if (router.canGoBack()) router.back();
     else router.replace("/tanishtiruv");
@@ -90,7 +96,34 @@ export function KirishOqimi({ maqsad, rol }: { maqsad: "login" | "royxat"; rol?:
       : maqsad === "royxat"
         ? t("kirish.royxatSarlavha")
         : t("kirish.sarlavha");
-  const izoh = yangi ? t("kirish.yangiIzoh") : raqamUchun ? t("kirish.modalIzoh") : t("kirish.izoh");
+  const izoh = yangi
+    ? t("kirish.yangiIzoh")
+    : raqamUchun
+      ? t("kirish.modalIzoh")
+      : qadam === "parol"
+        ? t("kirish.izohLogin")
+        : t("kirish.izoh");
+
+  const qoshimcha = (
+    <>
+      <View style={s.yokiQator}>
+        <View style={s.chiziq} />
+        <Text style={s.yoki}>{t("kirish.yoki")}</Text>
+        <View style={s.chiziq} />
+      </View>
+      {/* Apple 4.8: Apple tugmasi Google bilan teng va undan oldin */}
+      <SocialButtons role={rol} />
+      {telegram ? (
+        <Pressable
+          onPress={() => setQadam("telegram")}
+          accessibilityRole="button"
+          style={({ pressed }) => [s.qator, pressed && { backgroundColor: color.muted }]}
+        >
+          <Text style={s.qatorMatn}>✈️  {t("kirish.telegramKirish")}</Text>
+        </Pressable>
+      ) : null}
+    </>
+  );
 
   return (
     <AuthShell
@@ -111,16 +144,20 @@ export function KirishOqimi({ maqsad, rol }: { maqsad: "login" | "royxat"; rol?:
         />
       ) : qadam === "telegram" ? (
         <TelegramKirish
-          onOrqaga={() => setQadam("kod")}
+          onOrqaga={() => setQadam(boshQadam)}
           onTayyor={async (j: TgJavob) => {
             if (!j.yangi) return void (await kirdi(j));
             kutilayotganTelegram(j.kutilayotgan ?? "");
-            setQadam("kod");
+            setQadam(boshQadam);
             router.push({ pathname: "/ijtimoiy-royxat", params: rol ? { role: rol } : {} });
           }}
         />
       ) : qadam === "parol" ? (
-        <ParolKirish onKirdi={kirdi} onKod={() => setQadam("kod")} />
+        <View style={{ gap: space.md }}>
+          <ParolKirish onKirdi={kirdi} onKod={() => setQadam("kod")} />
+          {xato ? <Text style={s.err}>{xato}</Text> : null}
+          {qoshimcha}
+        </View>
       ) : (
         <>
           <KodOynasi
@@ -142,22 +179,7 @@ export function KirishOqimi({ maqsad, rol }: { maqsad: "login" | "royxat"; rol?:
               <Pressable onPress={() => setQadam("parol")} hitSlop={10} accessibilityRole="button" style={s.markaz}>
                 <Text style={s.link}>{t("kirish.parolBilan")}</Text>
               </Pressable>
-              <View style={s.yokiQator}>
-                <View style={s.chiziq} />
-                <Text style={s.yoki}>{t("kirish.yoki")}</Text>
-                <View style={s.chiziq} />
-              </View>
-              {/* Apple 4.8: Apple tugmasi Google bilan teng va undan oldin */}
-              <SocialButtons role={rol} />
-              {telegram ? (
-                <Pressable
-                  onPress={() => setQadam("telegram")}
-                  accessibilityRole="button"
-                  style={({ pressed }) => [s.qator, pressed && { backgroundColor: color.muted }]}
-                >
-                  <Text style={s.qatorMatn}>✈️  {t("kirish.telegramKirish")}</Text>
-                </Pressable>
-              ) : null}
+              {qoshimcha}
             </View>
           ) : null}
         </>
@@ -295,32 +317,43 @@ function YangiHisob({
   );
 }
 
-/** Telefon yoki FURAM ID + parol — qo'shimcha yo'l */
+/**
+ * LOGIN + PAROL. Bitta katak: telefon, FURAM ID yoki Gmail — qaysi biri
+ * ekanini server aniqlaydi (`login-aniqla.ts`). Oxirgi yozilgani eslab
+ * qolinadi: keyingi safar faqat parol yoziladi.
+ */
+const OXIRGI_LOGIN = "furam.login";
+
 function ParolKirish({ onKirdi, onKod }: { onKirdi: (j: Sessiya) => Promise<string | null>; onKod: () => void }) {
   const router = useRouter();
-  const [mode, setMode] = useState<"phone" | "id">("phone");
-  const [tel, setTel] = useState<Telefon>({ phone: "", togri: false });
-  const [furamId, setFuramId] = useState("");
+  const [login, setLogin] = useState("");
   const [password, setPassword] = useState("");
   const [xato, setXato] = useState<string | null>(null);
-  const [kodTaklif, setKodTaklif] = useState(false);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    void kvGet(OXIRGI_LOGIN)
+      .then((v) => {
+        if (v) setLogin((x) => x || v);
+      })
+      .catch(() => null);
+  }, []);
 
   async function yubor() {
     setXato(null);
-    if (mode === "phone" && !tel.togri) return setXato(t("apiErr.PHONE_INVALID"));
+    const l = login.trim();
+    if (!l) return setXato(t("apiErr.LOGIN_NOTOGRI"));
     setBusy(true);
     try {
       const j = await api<Sessiya>("/api/auth/login", {
         method: "POST",
         auth: false,
-        body: mode === "phone" ? { phone: tel.phone, password } : { furamId: Number(furamId), password },
+        body: { login: l, password },
       });
+      void kvSet(OXIRGI_LOGIN, l).catch(() => null);
       setXato(await onKirdi(j));
     } catch (e) {
-      const f = e as FuramError;
-      setKodTaklif(f.data?.kodBilan === true);
-      setXato(f.message);
+      setXato((e as FuramError).message);
     } finally {
       setBusy(false);
     }
@@ -328,47 +361,26 @@ function ParolKirish({ onKirdi, onKod }: { onKirdi: (j: Sessiya) => Promise<stri
 
   return (
     <View style={{ gap: space.md }}>
-      <View style={s.mode}>
-        {(["phone", "id"] as const).map((k) => (
-          <Pressable
-            key={k}
-            style={[s.modeItem, mode === k && s.modeOn]}
-            onPress={() => setMode(k)}
-            accessibilityRole="button"
-            accessibilityState={{ selected: mode === k }}
-          >
-            <Text style={[s.modeText, mode === k && s.modeTextOn]}>{k === "phone" ? t("kirish.telefon") : "FURAM ID"}</Text>
-          </Pressable>
-        ))}
-      </View>
-      {mode === "phone" ? (
-        <TelefonMaydon onChange={setTel} />
-      ) : (
+      <View>
         <Field
-          placeholder="10001"
-          keyboardType="number-pad"
-          value={furamId}
-          onChangeText={(v) => setFuramId(v.replace(/\D/g, "").slice(0, 8))}
-          accessibilityLabel="FURAM ID"
+          label={t("kirish.login")}
+          placeholder={t("kirish.loginJoy")}
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="username"
+          textContentType="username"
+          value={login}
+          onChangeText={(v) => setLogin(v.slice(0, 120))}
         />
-      )}
+        <Text style={s.izoh}>{t("kirish.loginIzoh")}</Text>
+      </View>
       <ParolMaydon label={t("kirish.parol")} value={password} onChange={setPassword} />
       <Pressable onPress={() => router.push("/parol")} hitSlop={10} accessibilityRole="button" style={{ alignSelf: "flex-end" }}>
         <Text style={s.link}>{t("kirish.parolUnutdim")}</Text>
       </Pressable>
       {xato ? <Text style={s.err}>{xato}</Text> : null}
-      {kodTaklif ? <Button variant="secondary" title={t("kirish.kodBilan")} onPress={onKod} /> : null}
-      <Button
-        title={t("kirish.kir")}
-        onPress={() => void yubor()}
-        loading={busy}
-        disabled={!password || (mode === "id" && !furamId)}
-      />
-      {kodTaklif ? null : (
-        <Pressable onPress={onKod} hitSlop={10} accessibilityRole="button" style={s.markaz}>
-          <Text style={s.link}>← {t("kirish.kodBilan")}</Text>
-        </Pressable>
-      )}
+      <Button title={t("kirish.kir")} onPress={() => void yubor()} loading={busy} disabled={!password || !login.trim()} />
+      <Button variant="secondary" title={t("kirish.smsKodBilan")} onPress={onKod} />
     </View>
   );
 }
@@ -423,20 +435,6 @@ const s = themed(() => ({
     justifyContent: "center",
   },
   qatorMatn: { fontSize: font.body, fontWeight: "600", color: color.foreground },
-
-  mode: { flexDirection: "row", gap: 8 },
-  modeItem: {
-    flex: 1,
-    height: 40,
-    borderRadius: radius.control,
-    borderWidth: 1.5,
-    borderColor: color.border,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  modeOn: { borderColor: color.blue, backgroundColor: color.blueSoft },
-  modeText: { fontSize: 13.5, fontWeight: "600", color: color.mutedForeground },
-  modeTextOn: { color: color.blue },
 
   offer: { flexDirection: "row", gap: 11, alignItems: "flex-start" },
   check: {

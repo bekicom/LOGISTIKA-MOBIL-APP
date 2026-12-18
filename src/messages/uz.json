@@ -144,7 +144,7 @@
     "IAP_UNKNOWN_PRODUCT": "Bu tarif endi sotilmaydi.",
     "ID_REQUIRED": "Qaysi yozuv ekani ko'rsatilmagan.",
     "IMPORTED_RIDE": "Bu safar guruhdan olingan — haydovchiga qo'ng'iroq qiling",
-    "INVALID_CREDENTIALS": "Telefon yoki parol noto'g'ri.",
+    "INVALID_CREDENTIALS": "Login yoki parol noto'g'ri.",
     "INVITE_INVALID": "Taklif havolasi eskirgan yoki noto'g'ri",
     "IS_TRAILER": "Tirkamaga tirkama ulanmaydi.",
     "JOB_CONTRACT": "Bu shartnoma yukka oid emas — undan reys ochilmaydi.",
@@ -162,6 +162,8 @@
     "LIVE_ENDED": "Jonli joylashuv vaqti tugagan",
     "LOAD_NOT_FOUND": "Yuk topilmadi — o'chirilgan yoki yopilgan bo'lishi mumkin.",
     "LOCKED": "Reys yopilgan — o'zgartirib bo'lmaydi.",
+    "LOGIN_NOTOGRI": "Telefon raqami, FURAM ID yoki Gmail ni to'g'ri yozing.",
+    "LOGIN_TOPILMADI": "Bu FURAM ID yoki Gmail bilan hisob topilmadi.",
     "MOBILE_ONLY": "Bu amal faqat ilovada bajariladi",
     "MODUL_OCHIQ_EMAS": "Bu bo'lim vaqtincha ishlamayapti. Tez orada qayta ochiladi.",
     "NAME_REQUIRED": "Nomini yozing.",
@@ -216,6 +218,7 @@
     "OWN_MESSAGE": "O'z xabaringizga bu amalni qo'llab bo'lmaydi.",
     "OXIRGI_USUL": "Bu yagona kirish usulingiz — uzib bo'lmaydi.",
     "PAROL_BLOK": "Parol ko'p marta xato kiritildi. %{n} daqiqadan keyin urinib ko'ring yoki kod bilan kiring.",
+    "PAROL_YOQ": "Bu hisobga hali parol qo'yilmagan. SMS kod yoki Google bilan kiring, so'ng Profil bo'limida parol qo'ying.",
     "PASSWORD_REQUIRED": "Parolni kiriting.",
     "PAST_DATE": "Sana o'tib ketgan",
     "PDF_FAILED": "PDF ochilmadi — hujjatni suratga olib yuboring.",
@@ -995,15 +998,18 @@
     "haHammasida": "Ha, hammasida",
     "hisobOch": "Hisobni ochish",
     "izoh": "Telefon raqamingizni yozing — tasdiqlash kodi yuboramiz. Parol shart emas.",
+    "izohLogin": "Telefon, FURAM ID yoki Gmail va parolingizni yozing. Parolingiz bo'lmasa — SMS kod bilan kiring.",
     "kelmadi": "Kod kelmadi",
     "ketdiSms": "Kod SMS orqali yuborildi",
     "ketdiTelegram": "Kod Telegramingizga yuborildi",
     "keyinroq": "Keyinroq",
     "kir": "Kirish",
-    "kodBilan": "Kod bilan kirish",
     "kodMaydoni": "Tasdiqlash kodi",
     "kodMuddat": "Kod %{n} daqiqa amal qiladi",
     "kodOlish": "Kod olish",
+    "login": "Login",
+    "loginIzoh": "Uchtasidan birini yozing: telefon raqami, FURAM ID yoki Gmail",
+    "loginJoy": "Telefon, FURAM ID yoki Gmail",
     "modalIzoh": "Kirgach raqam shu sahifaning o'zida ochiladi.",
     "modalSarlavha": "1 qadamda kiring",
     "ochilmoqda": "Ochilmoqda…",
@@ -1038,6 +1044,7 @@
     "sarlavha": "Kirish yoki ro'yxatdan o'tish",
     "shuHisobga": "Shu hisobga o'tish",
     "smsBilan": "SMS orqali olish",
+    "smsKodBilan": "SMS kod bilan kirish yoki ro'yxatdan o'tish",
     "tekshirilmoqda": "Tekshirilmoqda…",
     "telefon": "Telefon raqami",
     "telegramBilan": "Telegram orqali olish",
@@ -2142,9 +2149,6 @@
       "NEGOTIABLE": "Har safar kelishiladi",
       "PERCENT": "Fraxtdan foiz"
     },
-    "feed": {
-      "tgHint": "Ochiq manbalardan yig'ilgan e'lonlarni ko'rsatish"
-    },
     "fin": {
       "allCats": "Barcha kategoriya",
       "allDoneHint": "Yangi xarajat kelganda shu yerda chiqadi va sizga xabar beramiz.",
@@ -2493,17 +2497,14 @@
       "title": "Huquqiy hujjatlar"
     },
     "listing": {
-      "linkOnly": "havola",
       "mine": "SIZNIKI",
       "new": "YANGI"
     },
     "load": {
       "advance": "Oldindan %{sum}",
       "alreadyTrip": "Bu yukka allaqachon reys ochilgan.",
-      "cash": "Naqd",
       "detailTitle": "Yuk ma'lumotlari",
       "loading": "Yuklash",
-      "mixed": "Aralash",
       "offer": "Taklif yuborish",
       "offerFailed": "Taklif yuborilmadi",
       "offerHint": "Yuk egasi taklifingizni ko'radi va javob beradi. Kelishilsa reys ochiladi.",
@@ -2512,7 +2513,6 @@
       "price": "Narx",
       "ratingsN": "%{n} baho",
       "tapToCall": "Bosing — qo'ng'iroq qilinadi",
-      "transfer": "O'tkazma",
       "weight": "Og'irlik",
       "yourPrice": "Narxingiz (%{cur})"
     },
@@ -4195,7 +4195,6 @@
       "fromFleet": "PARKDAN OLINDI",
       "hidden": "Yopiq",
       "memberSince": "%{y}-yildan beri",
-      "noPrice": "Narx ko'rsatilmagan",
       "notFound": "Mashina topilmadi",
       "notInFleet": "Parkda yo'q — qo'lda kiritaman",
       "notInFleetHint": "Turi va sig'imini o'zim yozaman",
@@ -4662,6 +4661,14 @@
     "postBtn": "E'lonni qo'yish",
     "posting": "Qo'yilmoqda...",
     "workerNeeded": "Xodim kerak"
+  },
+  "pgForgotPassword": {
+    "boshqaLogin": "Boshqa login yozish",
+    "davom": "Davom etish",
+    "faqatGoogle": "Bu hisob Google orqali ochilgan va unda telefon raqami yo'q. Google bilan kiring, so'ng Profil bo'limida raqam qo'shib, parol qo'ying.",
+    "kodKetadi": "Kod hisobingizdagi shu raqamga yuboriladi:",
+    "loginHint": "Telefon raqami, FURAM ID yoki Gmail dan birini yozing — kod hisobingizdagi raqamga yuboriladi.",
+    "raqamYoq": "Bu hisobda telefon raqami yo'q, kod yuborib bo'lmaydi. Qo'llab-quvvatlash xizmatiga yozing."
   },
   "pgNotifications": {
     "aiNudgeHint": "Bo'sh mashina, javobsiz e'lon, yangi yuklar va bilmagan imkoniyatlar haqida — kuniga bittadan ko'p emas.",

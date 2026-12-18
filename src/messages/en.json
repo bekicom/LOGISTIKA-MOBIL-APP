@@ -144,7 +144,7 @@
     "IAP_UNKNOWN_PRODUCT": "This plan is no longer sold.",
     "ID_REQUIRED": "It's not clear which record this is.",
     "IMPORTED_RIDE": "This trip is from a group — call the driver",
-    "INVALID_CREDENTIALS": "Wrong phone number or password.",
+    "INVALID_CREDENTIALS": "Incorrect login or password.",
     "INVITE_INVALID": "The invite link is expired or invalid",
     "IS_TRAILER": "A trailer cannot be coupled to a trailer.",
     "JOB_CONTRACT": "This contract isn't about a load — a trip can't be opened from it.",
@@ -162,6 +162,8 @@
     "LIVE_ENDED": "Live location has ended",
     "LOAD_NOT_FOUND": "Load not found — it may have been removed or closed.",
     "LOCKED": "The trip is closed — it can't be changed.",
+    "LOGIN_NOTOGRI": "Enter a valid phone number, FURAM ID or Gmail.",
+    "LOGIN_TOPILMADI": "No account found with this FURAM ID or Gmail.",
     "MOBILE_ONLY": "This action is only available in the app",
     "MODUL_OCHIQ_EMAS": "This section is temporarily unavailable. It will reopen soon.",
     "NAME_REQUIRED": "Give it a name.",
@@ -216,6 +218,7 @@
     "OWN_MESSAGE": "You cannot do this to your own message.",
     "OXIRGI_USUL": "This is your only way to sign in — it can't be disconnected.",
     "PAROL_BLOK": "Too many wrong passwords. Try again in %{n} min or sign in with a code.",
+    "PAROL_YOQ": "This account has no password yet. Sign in with an SMS code or Google, then set a password in your Profile.",
     "PASSWORD_REQUIRED": "Enter your password.",
     "PAST_DATE": "The date has passed",
     "PDF_FAILED": "Couldn't open the PDF — take a photo of the document instead.",
@@ -995,15 +998,18 @@
     "haHammasida": "Yes, in all",
     "hisobOch": "Create account",
     "izoh": "Enter your phone number and we'll send a code. No password needed.",
+    "izohLogin": "Enter your phone, FURAM ID or Gmail and password. No password? Sign in with an SMS code.",
     "kelmadi": "Code didn't arrive",
     "ketdiSms": "The code was sent by SMS",
     "ketdiTelegram": "The code was sent to your Telegram",
     "keyinroq": "Later",
     "kir": "Sign in",
-    "kodBilan": "Sign in with a code",
     "kodMaydoni": "Verification code",
     "kodMuddat": "The code is valid for %{n} minutes",
     "kodOlish": "Get code",
+    "login": "Login",
+    "loginIzoh": "Enter any one of these: phone number, FURAM ID or Gmail",
+    "loginJoy": "Phone, FURAM ID or Gmail",
     "modalIzoh": "After you sign in, the number opens right here.",
     "modalSarlavha": "Sign in in 1 step",
     "ochilmoqda": "Opening…",
@@ -1038,6 +1044,7 @@
     "sarlavha": "Sign in or sign up",
     "shuHisobga": "Switch to that account",
     "smsBilan": "Get it by SMS",
+    "smsKodBilan": "Sign in or sign up with an SMS code",
     "tekshirilmoqda": "Checking…",
     "telefon": "Phone number",
     "telegramBilan": "Get it in Telegram",
@@ -2142,9 +2149,6 @@
       "NEGOTIABLE": "Agreed each time",
       "PERCENT": "Percent of the freight"
     },
-    "feed": {
-      "tgHint": "Show listings collected from open sources"
-    },
     "fin": {
       "allCats": "All categories",
       "allDoneHint": "New expenses show up here and we'll tell you.",
@@ -2493,17 +2497,14 @@
       "title": "Legal documents"
     },
     "listing": {
-      "linkOnly": "link",
       "mine": "YOURS",
       "new": "NEW"
     },
     "load": {
       "advance": "Advance %{sum}",
       "alreadyTrip": "A trip has already been created for this cargo.",
-      "cash": "Cash",
       "detailTitle": "Load details",
       "loading": "Loading",
-      "mixed": "Mixed",
       "offer": "Send an offer",
       "offerFailed": "The offer was not sent",
       "offerHint": "The cargo owner sees your offer and replies. If you agree, a trip is created.",
@@ -2512,7 +2513,6 @@
       "price": "Price",
       "ratingsN": "%{n} ratings",
       "tapToCall": "Tap to call",
-      "transfer": "Bank transfer",
       "weight": "Weight",
       "yourPrice": "Your price (%{cur})"
     },
@@ -4195,7 +4195,6 @@
       "fromFleet": "TAKEN FROM YOUR FLEET",
       "hidden": "Hidden",
       "memberSince": "member since %{y}",
-      "noPrice": "No price given",
       "notFound": "No trucks found",
       "notInFleet": "Not in my fleet — I will enter it",
       "notInFleetHint": "I will enter the type and capacity myself",
@@ -4662,6 +4661,14 @@
     "postBtn": "Post the listing",
     "posting": "Posting...",
     "workerNeeded": "Staff needed"
+  },
+  "pgForgotPassword": {
+    "boshqaLogin": "Use a different login",
+    "davom": "Continue",
+    "faqatGoogle": "This account was created with Google and has no phone number. Sign in with Google, then add a number and set a password in your Profile.",
+    "kodKetadi": "The code will be sent to the number on your account:",
+    "loginHint": "Enter your phone, FURAM ID or Gmail — the code goes to the number on your account.",
+    "raqamYoq": "This account has no phone number, so we can't send a code. Please contact support."
   },
   "pgNotifications": {
     "aiNudgeHint": "About an idle truck, a listing with no replies, new loads and features you haven't tried — at most once a day.",

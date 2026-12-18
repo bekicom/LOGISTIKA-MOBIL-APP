@@ -144,7 +144,7 @@
     "IAP_UNKNOWN_PRODUCT": "Bu tarife artık satılmıyor.",
     "ID_REQUIRED": "Hangi kayıt olduğu belirtilmemiş.",
     "IMPORTED_RIDE": "Bu sefer bir gruptan — sürücüyü arayın",
-    "INVALID_CREDENTIALS": "Telefon veya şifre yanlış.",
+    "INVALID_CREDENTIALS": "Giriş bilgisi veya şifre yanlış.",
     "INVITE_INVALID": "Davet bağlantısının süresi dolmuş veya geçersiz",
     "IS_TRAILER": "Römorka römork bağlanmaz.",
     "JOB_CONTRACT": "Bu sözleşme yükle ilgili değil — ondan sefer açılmaz.",
@@ -162,6 +162,8 @@
     "LIVE_ENDED": "Canlı konum süresi doldu",
     "LOAD_NOT_FOUND": "Yük bulunamadı — silinmiş veya kapatılmış olabilir.",
     "LOCKED": "Sefer kapandı — değiştirilemez.",
+    "LOGIN_NOTOGRI": "Geçerli bir telefon, FURAM ID veya Gmail yazın.",
+    "LOGIN_TOPILMADI": "Bu FURAM ID veya Gmail ile hesap bulunamadı.",
     "MOBILE_ONLY": "Bu işlem yalnızca uygulamada yapılabilir",
     "MODUL_OCHIQ_EMAS": "Bu bölüm geçici olarak çalışmıyor. Yakında yeniden açılacak.",
     "NAME_REQUIRED": "Bir ad yazın.",
@@ -216,6 +218,7 @@
     "OWN_MESSAGE": "Kendi mesajınıza bu işlem uygulanmaz.",
     "OXIRGI_USUL": "Bu tek giriş yönteminiz, kaldırılamaz.",
     "PAROL_BLOK": "Çok fazla yanlış şifre. %{n} dk sonra deneyin veya kodla girin.",
+    "PAROL_YOQ": "Bu hesapta henüz şifre yok. SMS kodu veya Google ile girin, sonra Profilde şifre belirleyin.",
     "PASSWORD_REQUIRED": "Şifreyi girin.",
     "PAST_DATE": "Tarih geçmiş",
     "PDF_FAILED": "PDF açılamadı — belgenin fotoğrafını gönderin.",
@@ -995,15 +998,18 @@
     "haHammasida": "Evet, hepsinde",
     "hisobOch": "Hesap oluştur",
     "izoh": "Telefon numaranızı yazın, onay kodu gönderelim. Şifre gerekmez.",
+    "izohLogin": "Telefon, FURAM ID veya Gmail ve şifrenizi yazın. Şifreniz yoksa SMS koduyla girin.",
     "kelmadi": "Kod gelmedi",
     "ketdiSms": "Kod SMS ile gönderildi",
     "ketdiTelegram": "Kod Telegram'ınıza gönderildi",
     "keyinroq": "Daha sonra",
     "kir": "Giriş",
-    "kodBilan": "Kodla giriş",
     "kodMaydoni": "Onay kodu",
     "kodMuddat": "Kod %{n} dakika geçerlidir",
     "kodOlish": "Kod al",
+    "login": "Giriş bilgisi",
+    "loginIzoh": "Üçünden birini yazın: telefon numarası, FURAM ID veya Gmail",
+    "loginJoy": "Telefon, FURAM ID veya Gmail",
     "modalIzoh": "Giriş yapınca numara bu sayfada açılır.",
     "modalSarlavha": "1 adımda giriş yapın",
     "ochilmoqda": "Açılıyor…",
@@ -1038,6 +1044,7 @@
     "sarlavha": "Giriş veya kayıt",
     "shuHisobga": "O hesaba geç",
     "smsBilan": "SMS ile al",
+    "smsKodBilan": "SMS koduyla giriş yap veya kaydol",
     "tekshirilmoqda": "Kontrol ediliyor…",
     "telefon": "Telefon numarası",
     "telegramBilan": "Telegram ile al",
@@ -2142,9 +2149,6 @@
       "NEGOTIABLE": "Her seferinde anlaşılır",
       "PERCENT": "Navlundan yüzde"
     },
-    "feed": {
-      "tgHint": "Açık kaynaklardan toplanan ilanları göster"
-    },
     "fin": {
       "allCats": "Tüm kategoriler",
       "allDoneHint": "Yeni gider burada görünür ve haber veririz.",
@@ -2493,17 +2497,14 @@
       "title": "Yasal belgeler"
     },
     "listing": {
-      "linkOnly": "bağlantı",
       "mine": "SİZİN",
       "new": "YENİ"
     },
     "load": {
       "advance": "Peşinat %{sum}",
       "alreadyTrip": "Bu yük için sefer zaten açıldı.",
-      "cash": "Nakit",
       "detailTitle": "Yük bilgileri",
       "loading": "Yükleme",
-      "mixed": "Karma",
       "offer": "Teklif gönder",
       "offerFailed": "Teklif gönderilemedi",
       "offerHint": "Yük sahibi teklifinizi görür ve yanıtlar. Anlaşılırsa sefer açılır.",
@@ -2512,7 +2513,6 @@
       "price": "Fiyat",
       "ratingsN": "%{n} değerlendirme",
       "tapToCall": "Dokunun — arama başlar",
-      "transfer": "Havale",
       "weight": "Ağırlık",
       "yourPrice": "Fiyatınız (%{cur})"
     },
@@ -4195,7 +4195,6 @@
       "fromFleet": "FİLODAN ALINDI",
       "hidden": "Gizli",
       "memberSince": "%{y} yılından beri",
-      "noPrice": "Fiyat belirtilmemiş",
       "notFound": "Araç bulunamadı",
       "notInFleet": "Filoda yok — elle gireceğim",
       "notInFleetHint": "Tip ve kapasiteyi kendim gireceğim",
@@ -4662,6 +4661,14 @@
     "postBtn": "İlanı yayınla",
     "posting": "Yayınlanıyor...",
     "workerNeeded": "Personel aranıyor"
+  },
+  "pgForgotPassword": {
+    "boshqaLogin": "Başka giriş bilgisi yaz",
+    "davom": "Devam",
+    "faqatGoogle": "Bu hesap Google ile açılmış ve telefon numarası yok. Google ile girin, sonra Profilde numara ekleyip şifre belirleyin.",
+    "kodKetadi": "Kod hesabınızdaki şu numaraya gönderilecek:",
+    "loginHint": "Telefon, FURAM ID veya Gmail yazın — kod hesabınızdaki numaraya gönderilir.",
+    "raqamYoq": "Bu hesapta telefon numarası yok, kod gönderilemez. Destek ekibine yazın."
   },
   "pgNotifications": {
     "aiNudgeHint": "Boş araç, yanıtsız ilan, yeni yükler ve bilmediğiniz özellikler hakkında — günde en fazla bir kez.",

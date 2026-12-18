@@ -54,6 +54,7 @@ export function KodOynasi({
   ostida,
   onBand,
   onBosqich,
+  yashirin,
 }: {
   maqsad: KodMaqsad;
   /** Kod to'g'ri. Xato matni qaytarilsa oynada ko'rsatiladi */
@@ -66,6 +67,9 @@ export function KodOynasi({
   /** Raqam boshqa hisobniki: matn o'rniga shu blok chiziladi */
   onBand?: (phone: string) => ReactNode;
   onBosqich?: (b: "telefon" | "kod") => void;
+  /** Parol tiklash, FURAM ID/Gmail bilan: raqam o'rniga imzolangan belgi.
+   *  `raqam` da esa yulduzchali ko'rinishi turadi (`/api/auth/tiklash`) */
+  yashirin?: string;
 }) {
   const [tel, setTel] = useState<Telefon>({ phone: raqam ?? "", togri: !!raqam });
   const [boshi, setBoshi] = useState<string | null>(null);
@@ -154,7 +158,7 @@ export function KodOynasi({
         method: "POST",
         auth,
         body: {
-          phone,
+          ...(yashirin ? { ref: yashirin } : { phone }),
           purpose: maqsad,
           ...(kanal ? { channel: kanal } : {}),
           ...(rasm ? { captchaId: rasm.id, captcha: javob } : {}),
@@ -193,7 +197,7 @@ export function KodOynasi({
       const r = await api<{ verificationToken: string }>("/api/auth/verify-code", {
         method: "POST",
         auth: false,
-        body: { phone: holat.phone, code: qiymat, purpose: maqsad },
+        body: { ...(yashirin ? { ref: yashirin } : { phone: holat.phone }), code: qiymat, purpose: maqsad },
       });
       const m = await onTasdiq({ phone: holat.phone, token: r.verificationToken });
       if (m) setXato(m);
